@@ -12,6 +12,7 @@ ENV/
 dist/
 build/
 *.egg-info/
+*.spec
 
 # Test & linter caches
 .pytest_cache/

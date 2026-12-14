@@ -69,7 +69,18 @@
 
 ## Hướng dẫn Cài đặt & Sử dụng nhanh
 
-### Cách 1: Chạy trực tiếp từ GitHub bằng `uvx` (Khuyên dùng – Không cần clone)
+### Cách 1 (Đơn giản nhất trên Windows): Tải 1 file cài đặt độc lập (Không cần Python / Git)
+
+Tải trực tiếp từ trang **[GitHub Releases](https://github.com/robin148148/civil-qto-mcp-vn/releases/latest)**:
+
+1. **File `.exe` độc lập (`civil-qto-mcp-vn.exe` ~40 MB – Chạy hoàn toàn offline):**
+   - Tải **`civil-qto-mcp-vn.exe`** về máy và **bấm đúp trực tiếp**.
+   - Chương trình tự kiểm tra lõi CAD/Excel, tự sao chép vào `%LOCALAPPDATA%\civil-qto-mcp-vn\` và **tự động cấu hình MCP** (có sao lưu `.bak`) cho **Antigravity, Claude Desktop, Cursor**.
+   - Các lệnh hỗ trợ thêm: `--install`, `--uninstall`, `--self-test`, `--version`, `--stdio`.
+2. **Hoặc file cài đặt siêu nhẹ [`Cai_Dat_Nhanh.bat`](Cai_Dat_Nhanh.bat) (~4 KB):**
+   - Tải file **`Cai_Dat_Nhanh.bat`** và **bấm đúp** — tự động tải bản mới nhất từ GitHub, cài `uv`/Python ngầm, cài thư viện và cấu hình MCP trọn gói.
+
+### Cách 2: Chạy trực tiếp từ GitHub bằng `uvx` (Không cần clone)
 
 Thêm vào tệp cấu hình `mcp_config.json` của **Antigravity / Claude Desktop / Cursor**:
 
@@ -94,7 +105,7 @@ Hoặc cài nhanh cho **Claude Code CLI**:
 claude mcp add civil-qto-vn -- uvx --from git+https://github.com/robin148148/civil-qto-mcp-vn.git civil-qto-mcp
 ```
 
-### Cách 2: Clone mã nguồn cục bộ (Windows / macOS / Linux)
+### Cách 3: Clone mã nguồn cục bộ (Windows / macOS / Linux)
 
 ```bash
 git clone https://github.com/robin148148/civil-qto-mcp-vn.git

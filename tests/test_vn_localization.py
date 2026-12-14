@@ -590,3 +590,45 @@ def test_vn_progress_certificate_from_contract_boq_and_cross_section_from_dxf(tm
     )
     assert cs_rep.total_alignment_length_m == pytest.approx(150.0)
 
+
+def test_vn_installer_patch_backup_self_test_and_uninstall(tmp_path: Path) -> None:
+    """Kiểm tra trình cài đặt nhanh 1-click: self-test, ghi JSON + backup .bak và gỡ cài đặt."""
+    from civil_qto_mcp.installer import (
+        SERVER_KEY,
+        install_to_system,
+        run_self_test,
+        uninstall_from_system,
+    )
+
+    ok, msg = run_self_test()
+    assert ok is True
+    assert "21 công cụ MCP" in msg
+    assert "9 tài nguyên TCVN" in msg
+
+    fake_cfg = tmp_path / "mcp_config.json"
+    fake_cfg.write_text('{"mcpServers": {"other": {"command": "echo"}}}', encoding="utf-8")
+
+    rc = install_to_system(
+        install_dir=tmp_path / "app",
+        config_paths_override=[("TestApp", fake_cfg)],
+        interactive=False,
+    )
+    assert rc == 0
+    patched = json.loads(fake_cfg.read_text(encoding="utf-8"))
+    assert "other" in patched["mcpServers"]
+    assert SERVER_KEY in patched["mcpServers"]
+    assert "--stdio" in patched["mcpServers"][SERVER_KEY]["args"]
+    # Kiểm tra file sao lưu .bak đã được tạo
+    backups = list(tmp_path.glob("mcp_config.json.*.bak"))
+    assert len(backups) == 1
+
+    rc_un = uninstall_from_system(
+        install_dir=tmp_path / "app",
+        config_paths_override=[("TestApp", fake_cfg)],
+    )
+    assert rc_un == 0
+    cleaned = json.loads(fake_cfg.read_text(encoding="utf-8"))
+    assert SERVER_KEY not in cleaned["mcpServers"]
+    assert "other" in cleaned["mcpServers"]
+
+

@@ -1,0 +1,39 @@
+name: Build Standalone Windows EXE
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies & PyInstaller
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -e . pyinstaller
+
+      - name: Build standalone civil-qto-mcp-vn.exe
+        shell: pwsh
+        run: .\packaging\build_exe.ps1
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: civil-qto-mcp-vn-windows-exe
+          path: |
+            dist/civil-qto-mcp-vn.exe
+            Cai_Dat_Nhanh.bat

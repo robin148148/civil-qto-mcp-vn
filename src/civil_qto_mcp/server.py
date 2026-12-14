@@ -1606,8 +1606,69 @@ def generate_progress_certificate(
 register_resources_and_prompts(mcp)
 
 
-def main() -> None:
-    """Run the civil-qto-mcp server over stdio transport."""
+def _configure_utf8_console() -> None:
+    """Đảm bảo stdout/stderr hỗ trợ tiếng Việt UTF-8 trên Windows (không lỗi cp1252)."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            with contextlib.suppress(Exception):
+                stream.reconfigure(encoding="utf-8", errors="replace")
+    if sys.platform == "win32" and sys.stdout is not None and sys.stdout.isatty():
+        with contextlib.suppress(Exception):
+            import ctypes
+
+            ctypes.windll.kernel32.SetConsoleOutputCP(65001)
+            ctypes.windll.kernel32.SetConsoleCP(65001)
+
+
+def main(argv: list[str] | None = None) -> None:
+    """
+    Điểm vào chính của civil-qto-mcp-vn:
+    - Chạy máy chủ MCP qua stdio (mặc định khi gọi từ Antigravity/Claude/Cursor hoặc cờ `--stdio`)
+    - Khi người dùng bấm đúp file `.exe` độc lập (hoặc truyền `--install`): chạy trình cài đặt nhanh 1-click
+    - Hỗ trợ `--self-test`, `--uninstall`, `--version`
+    """
+    _configure_utf8_console()
+    args = list(sys.argv[1:] if argv is None else argv)
+
+    if "--version" in args or "-V" in args:
+        from civil_qto_mcp import __version__
+
+        print(f"civil-qto-mcp-vn {__version__}")
+        return
+
+    if "--self-test" in args:
+        from civil_qto_mcp.installer import run_self_test
+
+        ok, msg = run_self_test()
+        print(msg)
+        sys.exit(0 if ok else 1)
+
+    if "--uninstall" in args:
+        from civil_qto_mcp.installer import uninstall_from_system
+
+        sys.exit(uninstall_from_system(dry_run="--dry-run" in args))
+
+    if "--install" in args:
+        from civil_qto_mcp.installer import install_to_system
+
+        sys.exit(
+            install_to_system(
+                dry_run="--dry-run" in args,
+                interactive="--no-pause" not in args and sys.stdin.isatty(),
+            )
+        )
+
+    # Khi chạy dạng file .exe độc lập và người dùng bấm đúp trực tiếp (interactive console, không có --stdio)
+    if (
+        "--stdio" not in args
+        and bool(getattr(sys, "frozen", False))
+        and sys.stdin is not None
+        and sys.stdin.isatty()
+    ):
+        from civil_qto_mcp.installer import install_to_system
+
+        sys.exit(install_to_system(interactive=True))
+
     mcp.run(transport="stdio")
 
 
