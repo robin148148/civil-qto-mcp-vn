@@ -184,13 +184,18 @@ class BoQSupplementalItemInput(BaseModel):
 
     sheet_name: str = Field(description="Target worksheet name.")
     item_mode: Literal[
-        "SUPPLEMENTAL_ITEM", "VARIATION_PAIR", "K_TETEL", "KIV_ESZREVETEL_PAIR"
+        "SUPPLEMENTAL_ITEM",
+        "VARIATION_PAIR",
+        "K_TETEL",
+        "KIV_ESZREVETEL_PAIR",
+        "PHAT_SINH",
+        "PHAT_SINH_TANG_GIAM",
     ] = Field(
-        default="SUPPLEMENTAL_ITEM",
+        default="PHAT_SINH",
         description=(
-            "'SUPPLEMENTAL_ITEM' (or 'K_TETEL') appends a single new supplemental item row; "
-            "'VARIATION_PAIR' (or 'KIV_ESZREVETEL_PAIR') creates a '-' deduction row copying `original_row_number` "
-            "at its exact original unit price followed by a '+' replacement row."
+            "'PHAT_SINH' / 'SUPPLEMENTAL_ITEM' / 'K_TETEL': chèn 1 dòng hạng mục phát sinh bổ sung; "
+            "'PHAT_SINH_TANG_GIAM' / 'VARIATION_PAIR' / 'KIV_ESZREVETEL_PAIR': chèn cặp phát sinh giảm (-) "
+            "giữ nguyên đơn giá gốc tại `original_row_number` và phát sinh tăng (+) thay thế."
         ),
     )
     original_row_number: int | None = Field(
@@ -561,7 +566,7 @@ class SupplierBidTabulationReport(BaseModel):
     """Output schema for Tool 19: compare_supplier_quotes_and_build_bid_tab."""
 
     package_name: str
-    currency: str = "HUF"
+    currency: str = "VND"
     target_items_count: int
     suppliers_compared_count: int
     total_package_weight_tonnes: float
@@ -660,7 +665,7 @@ class ProgressCertificateReport(BaseModel):
     project_name: str
     certificate_number: str
     billing_period: str
-    currency: str = "HUF"
+    currency: str = "VND"
     items_processed_count: int
     overrun_items_count: int
     total_contract_amount: float
@@ -677,7 +682,7 @@ class ProgressCertificateReport(BaseModel):
     net_invoicable_amount: float = Field(
         description="Current period net payable amount after advance repayment and retention deductions."
     )
-    vat_percent: float = 27.0
+    vat_percent: float = 8.0
     vat_amount: float = 0.0
     gross_invoicable_amount: float = 0.0
     output_xlsx_path: str | None = Field(

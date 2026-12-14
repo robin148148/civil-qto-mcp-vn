@@ -35,13 +35,13 @@ class CrsAndUnitsEstimate(BaseModel):
         description="Human-readable name of the $INSUNITS header value."
     )
     detected_crs_type: Literal[
-        "HU_EOV_HD72", "PROJECTED_METRIC", "LOCAL_CARTESIAN", "UNKNOWN"
+        "VN_2000", "HU_EOV_HD72", "PROJECTED_METRIC", "LOCAL_CARTESIAN", "UNKNOWN"
     ] = Field(
-        description="Detected coordinate system family based on modelspace coordinate bounds."
+        description="Hệ tọa độ nhận diện theo phạm vi tọa độ Modelspace (VN_2000, HU_EOV_HD72, PROJECTED_METRIC, LOCAL_CARTESIAN, UNKNOWN)."
     )
     eov_axis_convention: str | None = Field(
         default=None,
-        description="If Hungarian EOV (HD72 / EPSG:23700) is detected, indicates axis mapping.",
+        description="Quy ước trục tọa độ khi phát hiện hệ tọa độ quốc gia (VN-2000 hoặc EOV HD72).",
     )
     median_text_height_raw: float | None = Field(
         default=None,
@@ -887,7 +887,7 @@ class TrenchEarthworkAndBeddingReport(BaseModel):
     """Output schema for Tool 18: calculate_trench_earthwork_and_bedding."""
 
     standard_profile: str = Field(
-        description="Applied standard profile ('EN_1610_DIN_4124' or 'HU_MSZ_EN_1610_TERC')."
+        description="Bộ tiêu chuẩn áp dụng ('VN_TCVN_4447_TT12', 'EN_1610_DIN_4124', hoặc 'HU_MSZ_EN_1610_TERC')."
     )
     total_pipe_length_m: float
     manhole_pits_count: int

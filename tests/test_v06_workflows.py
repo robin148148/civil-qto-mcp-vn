@@ -316,6 +316,8 @@ def test_generate_progress_certificate_and_overrun_detection(tmp_path: Path) -> 
         advance_deduction_percent=10.0,
         retention_percent=5.0,
         vat_percent=27.0,
+        currency="HUF",
+        locale="hu",
         output_xlsx_path=out_cert,
     )
 
@@ -554,7 +556,11 @@ def test_mcp_server_has_all_21_v06_tools() -> None:
     assert "civil-qto://standards/precast-manhole-catalogs" in resources_dict
     assert "civil-qto://standards/technological-completeness-chains" in resources_dict
     assert "civil-qto://workflow/hitl-3-step-protocol" in resources_dict
-    assert len(resources_dict) == 5
+    assert "civil-qto://standards/vn-tcvn-earthwork-trench" in resources_dict
+    assert "civil-qto://standards/vn-pavement-tcvn" in resources_dict
+    assert "civil-qto://standards/vn-precast-manhole-tcvn10333" in resources_dict
+    assert "civil-qto://standards/vn-completeness-and-boq-rules" in resources_dict
+    assert len(resources_dict) == 9
 
     prompt_manager = getattr(mcp, "_prompt_manager", None)
     assert prompt_manager is not None

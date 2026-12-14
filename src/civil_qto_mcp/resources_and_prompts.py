@@ -144,100 +144,203 @@ def register_resources_and_prompts(mcp: Any) -> None:
         )
 
     # =========================================================================
-    # MCP PROMPTS (5 One-Click Engineering Workflow Orchestrators)
+    # VIETNAM STANDARDS MCP RESOURCES (4 Chuẩn Kỹ thuật & Định mức Việt Nam)
+    # =========================================================================
+
+    @mcp.resource("civil-qto://standards/vn-tcvn-earthwork-trench")
+    def get_vn_tcvn_earthwork_trench_resource() -> str:
+        """Tiêu chuẩn đào đắp đất & rãnh thoát nước Việt Nam (TCVN 4447:2012, TCVN 7957:2023, ĐM TT12/2021/TT-BXD)."""
+        data = {
+            "tieu_chuan_ap_dung": [
+                "TCVN 4447:2012 – Công tác đất – Thi công và nghiệm thu",
+                "TCVN 7957:2023 – Thoát nước – Mạng lưới và công trình bên ngoài – Yêu cầu thiết kế",
+                "Thông tư 12/2021/TT-BXD – Định mức dự toán xây dựng công trình (Chương AB)",
+            ],
+            "he_toa_do_quoc_gia": "VN-2000 (múi chiếu 3° k0=0.9999 hoặc 6° k0=0.9996; lưu ý X trắc địa = Bắc, Y trắc địa = Đông)",
+            "phan_cap_chieu_sau_dao_TT12": ["<= 1.0 m", "<= 2.0 m", "<= 3.0 m", "> 3.0 m"],
+            "nguong_chong_vach_ho_dao_m": {
+                "dat_yeu_cat_pha": 1.00,
+                "dat_set_pha_cat_chat": 1.25,
+                "dat_set_cung": 1.50,
+            },
+            "he_so_duong_kinh_ngoai_ong": {
+                "uPVC / PVC-U": 1.04,
+                "HDPE / PPR (tính theo đường kính ngoài De)": 1.00,
+                "HDPE gân xoắn 2 lớp": 1.14,
+                "Cống tròn BTCT ly tâm / rung ép": 1.24,
+                "Ống gang cầu / thép": 1.08,
+            },
+            "he_so_toi_xop_van_chuyen_dat_thua": {"dat_cap_I_II": 1.20, "dat_cap_III_IV": 1.25},
+        }
+        return json.dumps(data, indent=2, ensure_ascii=False)
+
+    @mcp.resource("civil-qto://standards/vn-pavement-tcvn")
+    def get_vn_pavement_tcvn_resource() -> str:
+        """Tiêu chuẩn kết cấu áo đường & vỉa hè Việt Nam (TCVN 13567-1:2022, TCVN 8859:2023, TCVN 8858:2023)."""
+        data = {
+            "tieu_chuan_ap_dung": [
+                "TCVN 13567-1:2022 – Lớp mặt đường bằng hỗn hợp nhựa nóng (BTNC 12.5, BTNC 19, BTNC 25)",
+                "TCVN 8859:2023 – Lớp móng cấp phối đá dăm (CPĐD loại I Dmax25, CPĐD loại II Dmax37.5)",
+                "TCVN 8858:2023 – Móng cấp phối đá dăm và cấp phối thiên nhiên gia cố xi măng",
+                "TCVN 6476:1999 – Gạch bê tông tự chèn lát vỉa hè",
+            ],
+            "thong_so_vat_lieu_chuan_vn": [
+                {"vat_lieu": "BTNC 12.5 / BTNC 19", "ty_trong_tan_m3": 2.40, "he_so_lu_len": 1.00, "hao_hut": 1.02},
+                {"vat_lieu": "CPĐD loại I (Dmax 25)", "ty_trong_tan_m3": 2.15, "he_so_lu_len": 1.32, "hao_hut": 1.02},
+                {"vat_lieu": "CPĐD loại II (Dmax 37.5)", "ty_trong_tan_m3": 2.10, "he_so_lu_len": 1.35, "hao_hut": 1.02},
+                {"vat_lieu": "CPĐD gia cố xi măng 5%", "ty_trong_tan_m3": 2.25, "he_so_lu_len": 1.28, "hao_hut": 1.02},
+                {"vat_lieu": "Vải địa kỹ thuật ART12/ART15", "ty_trong_tan_m3": None, "he_so_lu_len": 1.00, "hao_hut_chong_mi": 1.12},
+            ],
+            "tuoi_nhua_chuan": {
+                "tham_bam_tren_CPDD": "Nhựa lỏng MC70 hoặc nhũ tương CSS-1: 1.0 kg/m2",
+                "dinh_bam_giua_cac_lop_BTN": "Nhũ tương CRS-1/CSS-1: 0.5 kg/m2",
+            },
+        }
+        return json.dumps(data, indent=2, ensure_ascii=False)
+
+    @mcp.resource("civil-qto://standards/vn-precast-manhole-tcvn10333")
+    def get_vn_precast_manhole_resource() -> str:
+        """Danh mục cấu kiện hố ga BTCT thành mỏng đúc sẵn Việt Nam (TCVN 10333-1,2,3:2014 & EN 124)."""
+        data = {
+            "tieu_chuan_ap_dung": [
+                "TCVN 10333-1,2,3:2014 – Hố ga bê tông cốt thép thành mỏng đúc sẵn",
+                "EN 124 – Nắp hố ga và song chắn rác gang cầu (C250, D400)",
+            ],
+            "cau_kien_ho_ga_tron_D1000_D1200_D1500": {
+                "dot_day": "HG-DAY-D1000 (H=65cm), HG-DAY-D1200 (H=75cm), HG-DAY-D1500 (H=80cm)",
+                "dot_than": "H = 100 / 75 / 50 / 25 cm",
+                "co_con_hoac_tam_dan": "Cổ côn lệch tâm D/700 H=60cm; tự chuyển sang tấm đan phẳng BTCT H=20cm khi hố ga nông",
+                "vong_dieu_chinh": "H = 10 / 8 / 6 cm (+1 vòng 10 cm dự phòng chỉnh cốt mặt đường)",
+                "nap_gang_cau": {
+                    "mat_duong_xe_chay": "NAP-GANG-D400-D700 (khung tròn D400 - 400 kN)",
+                    "via_he_lat_gach": "NAP-GANG-D400-850x850 (khung vuông 850x850 nắp tròn D700)",
+                    "cay_xanh_le_duong": "NAP-GANG-C250-D700 (C250 - 250 kN)",
+                },
+            },
+        }
+        return json.dumps(data, indent=2, ensure_ascii=False)
+
+    @mcp.resource("civil-qto://standards/vn-completeness-and-boq-rules")
+    def get_vn_completeness_and_boq_rules_resource() -> str:
+        """Quy tắc lập & kiểm toán dự toán, đo bóc khối lượng và thanh toán Phụ lục 03a tại Việt Nam."""
+        data = {
+            "van_ban_phap_ly": [
+                "Thông tư 11/2021/TT-BXD – Hướng dẫn xác định và quản lý chi phí đầu tư xây dựng (cấu trúc VL - NC - MTC)",
+                "Thông tư 12/2021/TT-BXD – Định mức dự toán xây dựng công trình (đơn vị bội số 100m, 100m2, 100m3, tấn, cái)",
+                "Thông tư 13/2021/TT-BXD – Phương pháp đo bóc khối lượng công trình",
+                "Nghị định 99/2021/NĐ-CP – Quản lý, thanh toán, quyết toán dự án sử dụng vốn đầu tư công (Phụ lục 03a)",
+            ],
+            "cau_truc_bang_du_toan_vn": ["STT", "Mã hiệu", "Nội dung công việc", "ĐVT", "Khối lượng", "Đơn giá VL", "Đơn giá NC", "Đơn giá MTC", "Thành tiền"],
+            "bay_thuong_mai_pho_bien_vn": [
+                "Báo giá chưa bao gồm thuế GTGT (VAT 8% / 10%)",
+                "Đơn giá tại kho/nhà máy chưa bao gồm cước vận chuyển và chi phí cẩu hạ",
+                "Yêu cầu tạm ứng / thanh toán 100% trước khi giao hàng",
+                "Phí cọc pallet / hao mòn pallet không hoàn lại",
+            ],
+            "bieu_mau_thanh_toan": {
+                "sheet_1": "1_PL03a_Thanh_Toan (Phụ lục 03a: Giá trị HĐ, Kỳ trước, Kỳ này, Lũy kế, Thu hồi tạm ứng, Bảo hành 5%, VAT 8%/10%, Chữ ký 3 bên)",
+                "sheet_2": "2_Dien_Giai_Khoi_Luong (Bảng diễn giải khối lượng nghiệm thu / Nhật ký đo bóc)",
+            },
+        }
+        return json.dumps(data, indent=2, ensure_ascii=False)
+
+    # =========================================================================
+    # MCP PROMPTS (5 One-Click Engineering Workflow Orchestrators - Việt hóa)
     # =========================================================================
 
     @mcp.prompt()
     def tender_full_audit(
         cad_file_path: str,
         boq_xlsx_path: str,
-        project_profile: str = "STANDARD",
-        locale: str = "hu",
+        project_profile: str = "VN_TCVN_TT12",
+        locale: str = "vi",
     ) -> str:
-        """One-click full civil engineering tender audit: CAD discovery + BoQ trap audit + Technological completeness + 5-KPI summary + RFI questions."""
+        """Quy trình kiểm toán hồ sơ mời thầu trọn gói (3 bước HITL): Quét CAD VN-2000 + Kiểm toán BoQ + Phát hiện thiếu sót công nghệ TCVN + Sinh câu hỏi làm rõ HSDT (RFI)."""
         return (
-            f"Perform a complete 3-Step HITL Civil Engineering Tender Audit (locale='{locale}', "
-            f"project_profile='{project_profile}') on:\n"
-            f"- CAD drawing: `{cad_file_path}`\n"
-            f"- BoQ Excel workbook: `{boq_xlsx_path}`\n\n"
-            "Follow this exact deterministic sequence:\n"
-            "1. Call `inspect_civil_dxf` on the CAD file to identify CRS/unit scale, layers, blocks, and CAD hygiene issues.\n"
-            "2. Call `inspect_and_audit_boq_xlsx` on the BoQ Excel workbook to extract all visible items and flag hidden rows, "
-            "formula anomalies, hardcoded totals, and SUM range gaps.\n"
-            "3. Call `audit_technological_completeness` with `project_profile='{project_profile}'` and `locale='{locale}'` "
-            "to detect omitted companion items (K-tételek) and generate numbered Technical Clarification Questions.\n"
-            "4. Present the **5 Mandatory Executive Tender Summary Quantities** (Paving m2, Manholes/Gullies pcs, "
-            "Major Structures, Utility Pipes m, Earthworks m3), a summary of all Excel & technological findings, "
-            "and ask for confirmation on which CAD layers to measure next."
+            f"Thực hiện quy trình 3 bước HITL kiểm toán Hồ sơ Mời thầu Hạ tầng/Xây dựng (locale='{locale}', "
+            f"project_profile='{project_profile}') cho:\n"
+            f"- Bản vẽ CAD: `{cad_file_path}`\n"
+            f"- Bảng tiên lượng / Dự toán Excel: `{boq_xlsx_path}`\n\n"
+            "Thực hiện chính xác theo trình tự sau:\n"
+            "1. Gọi `inspect_civil_dxf` trên file CAD để xác định hệ tọa độ (VN-2000 / hệ mét), tỷ lệ đơn vị, danh sách layer, block và lỗi vệ sinh bản vẽ.\n"
+            "2. Gọi `inspect_and_audit_boq_xlsx` trên file Excel dự toán để trích xuất toàn bộ hạng mục hiển thị (loại bỏ sheet ẩn/dòng ẩn) và phát hiện lỗi công thức, số điền cứng, thiếu dải SUM.\n"
+            f"3. Gọi `audit_technological_completeness` với `project_profile='{project_profile}'` và `locale='{locale}'` "
+            "để rà soát 6 chuỗi công nghệ TCVN, phát hiện hạng mục bị thiếu (PS-1, PS-2...) và sinh danh sách Câu hỏi làm rõ HSDT (RFI).\n"
+            "4. Tổng hợp **5 Nhóm Khối lượng Tổng quan Bắt buộc** (Diện tích mặt đường/vỉa hè m2, Số lượng hố ga/hố thu, Công trình đầu mối, Chiều dài tuyến ống m, Khối lượng đào đắp m3), "
+            "liệt kê toàn bộ phát hiện và hỏi xác nhận danh sách layer CAD cần đo bóc tiếp."
         )
 
     @mcp.prompt()
     def roadworks_and_paving_qto(
         cad_file_path: str,
-        pavement_preset: str = "HEAVY_TRUCK_ASPHALT_HU",
-        locale: str = "hu",
+        pavement_preset: str = "VN_URBAN_ASPHALT_ROAD",
+        locale: str = "vi",
     ) -> str:
-        """One-click roadworks & paving QTO workflow: CAD area/curb extraction + multi-layer pavement quantities + cross-section shoulders/ditches + visual QA overlay."""
+        """Quy trình bóc tách khối lượng Đường & Vỉa hè chuẩn TCVN: Đo diện tích/bó vỉa + Tính các lớp áo đường BTNC/CPĐD + Lề/mương trắc ngang + Bản đồ kiểm tra HTML/SVG."""
         return (
-            f"Execute the deterministic Roadworks & Paving Quantity Take-Off workflow (locale='{locale}') "
-            f"for `{cad_file_path}` using pavement preset `{pavement_preset}`:\n"
-            "1. Call `inspect_civil_dxf` to confirm the unit scale and identify paving boundary layers, island deduction layers, and curb layers.\n"
-            "2. Call `measure_linear_and_area_features` to compute exact net paving areas (m2 with island deduction and cross-layer corner gap bridging) and deduplicated curb lengths (m).\n"
-            "3. Call `calculate_pavement_layer_quantities` with the measured net area and active edge perimeter to compute compacted m3, order m3, and quarry tonnage (t).\n"
-            "4. If shoulders, embankment slopes, or roadside ditches are present, call `calculate_cross_section_and_embankment_qto`.\n"
-            "5. Call `export_qto_visual_overlay` to generate the interactive HTML/SVG verification map."
+            f"Thực hiện quy trình bóc tách khối lượng Đường bộ & Vỉa hè chuẩn TCVN (locale='{locale}') "
+            f"cho bản vẽ `{cad_file_path}` sử dụng kết cấu mẫu `{pavement_preset}`:\n"
+            "1. Gọi `inspect_civil_dxf` để xác nhận hệ tọa độ VN-2000 / tỷ lệ đơn vị và xác định các layer mặt đường, đảo giao thông cần trừ lỗ, bó vỉa.\n"
+            "2. Gọi `measure_linear_and_area_features` để tính diện tích ròng chính xác (m2, trừ đảo và tự nối khe hở góc) và chiều dài bó vỉa (m, đã khử trùng nét).\n"
+            "3. Gọi `calculate_pavement_layer_quantities` với diện tích ròng và chu vi mép mở rộng để tính m2, m3 đầm chặt, m3 đặt hàng (nhân hệ số lu lèn CPĐD) và khối lượng tấn (BTNC).\n"
+            "4. Nếu có lề gia cố, taluy đắp/đào hoặc rãnh thoát nước biên, gọi thêm `calculate_cross_section_and_embankment_qto`.\n"
+            f"5. Gọi `export_qto_visual_overlay` với `locale='{locale}'` để xuất bản đồ kiểm tra trực quan HTML/SVG."
         )
 
     @mcp.prompt()
     def utility_network_and_trench_qto(
         cad_file_path: str,
-        manhole_catalog: str = "SZEBETON_T2_HU",
+        manhole_catalog: str = "VN_TCVN_10333_PRECAST",
         pavement_box_deduction_m: float = 0.0,
-        locale: str = "hu",
+        locale: str = "vi",
     ) -> str:
-        """One-click utility network QTO workflow: manhole/pipe extraction + precast manhole element BOM optimization + EN 1610 depth-banded trench earthwork & bedding."""
+        """Quy trình bóc tách Hạ tầng Thoát nước & Đào rãnh ống chuẩn TCVN 4447 / TCVN 7957 / TCVN 10333: Trích xuất cao độ nắp/đáy + Tổ hợp đốt hố ga + Đào đắp rãnh & chống vách."""
         return (
-            f"Execute the deterministic Utility Network & Trench Earthwork workflow (locale='{locale}') "
-            f"for `{cad_file_path}` (manhole catalog=`{manhole_catalog}`, pavement_box_deduction_m={pavement_box_deduction_m}):\n"
-            "1. Call `inspect_civil_dxf` to verify node, pipe, and callout text/MLEADER layers.\n"
-            "2. Call `extract_utility_network_and_levels` to extract manholes (cover/invert levels, h1/h2 depths) and pipe runs.\n"
-            "3. Call `optimize_precast_manhole_elements` using the extracted manholes and catalog `{manhole_catalog}` to build the manufacturer RFQ Bill of Materials.\n"
-            "4. Call `calculate_trench_earthwork_and_bedding` to compute EN 1610 / DIN 4124 depth-banded excavation (0-1.5m, 1.5-3.0m, >3.0m), "
-            "machine vs. hand split, lower bedding, pipe-zone cover, pipe & manhole displacement, native backfill, spoil haul-off, and two-sided shoring (m2)."
+            f"Thực hiện quy trình bóc tách Mạng lưới Thoát nước & Đào đắp rãnh ống chuẩn Việt Nam (locale='{locale}') "
+            f"cho bản vẽ `{cad_file_path}` (danh mục hố ga=`{manhole_catalog}`, chiều dày kết cấu áo đường trừ đi={pavement_box_deduction_m} m):\n"
+            "1. Gọi `inspect_civil_dxf` để kiểm tra các layer hố ga, tuyến cống/ống và ghi chú cao độ (CĐN/CĐĐ).\n"
+            "2. Gọi `extract_utility_network_and_levels` để trích xuất toàn bộ hố ga (cao độ nắp, cao độ đáy, chiều sâu h1/h2) và các đoạn ống.\n"
+            f"3. Gọi `optimize_precast_manhole_elements` với `catalog_profile='{manhole_catalog}'` để tổ hợp đốt đáy/thân/cổ côn/tấm đan/vòng điều chỉnh và nắp gang cầu D400.\n"
+            "4. Gọi `calculate_trench_earthwork_and_bedding` với `standard_profile='VN_TCVN_4447_TT12'` để tính đào đất phân cấp chiều sâu, "
+            "tách đào máy/đào thủ công, đệm cát/gối cống, lấp hoàn trả, vận chuyển đất thừa đổ bãi và diện tích chống vách (m2)."
         )
 
     @mcp.prompt()
     def supplier_bid_tabulation(
         package_name: str,
         quotes_description_or_paths: str,
-        currency: str = "HUF",
+        currency: str = "VND",
+        locale: str = "vi",
     ) -> str:
-        """One-click supplier quote normalization & Bid Tabulation (Ártükör.xlsx) workflow with True Landed Cost and fine-print trap detection."""
+        """Quy trình so sánh báo giá Nhà cung cấp (Chào giá cạnh tranh VNĐ): Quy đổi đơn giá về chân công trình + Phát hiện bẫy VAT/vận chuyển + Xuất Excel."""
         return (
-            f"Build an apples-to-apples Supplier Bid Tabulation (Ártükör) for package `{package_name}` ({currency}) "
-            f"from: {quotes_description_or_paths}\n\n"
-            "1. Call `compare_supplier_quotes_and_build_bid_tab` to normalize all supplier quotes (`.xlsx`, `.pdf`, or structured lines) "
-            "onto a True Landed Unit Price basis (distributing truckload freight, crane unloading, and non-refundable pallet/packaging fees).\n"
-            "2. Highlight the Best Single-Supplier Package Winner vs. Cherry-Pick split total, list all detected fine-print commercial traps "
-            "(unloading exclusions, advance payment, broken pallet fees), and save the color-coded `Ártükör.xlsx`.\n"
-            "3. Prepare the `recommended_boq_pricings` list so the winning landed unit prices can be written into the main BoQ via `apply_boq_modifications_and_pricing`."
+            f"Lập Bảng So sánh Báo giá Nhà cung cấp (đơn giá thực tế về chân công trình) cho gói `{package_name}` ({currency}) "
+            f"từ nguồn: {quotes_description_or_paths}\n\n"
+            f"1. Gọi `compare_supplier_quotes_and_build_bid_tab` với `currency='{currency}'` và `locale='{locale}'` "
+            "để quy đổi các báo giá (.xlsx, .pdf hoặc bảng số liệu) có tính đủ cước vận chuyển, cẩu hạ và phí pallet.\n"
+            "2. Chỉ rõ Nhà cung cấp đề xuất trọn gói tối ưu vs phương án tách lẻ từng hạng mục, cảnh báo mọi bẫy thương mại "
+            "(chưa gồm VAT 8%/10%, giá tại kho, tạm ứng 100%, phí neo xe) và xuất file `Bang_So_Sanh_Bao_Gia.xlsx`.\n"
+            "3. Chuẩn bị danh sách `recommended_boq_pricings` để áp giá tự động vào file dự toán chính qua `apply_boq_modifications_and_pricing`."
         )
 
     @mcp.prompt()
     def monthly_progress_billing(
         contract_boq_xlsx_path: str,
         project_name: str,
-        certificate_number: str = "1. Részszámla",
+        certificate_number: str = "Đợt 1 (Phụ lục 03a)",
         retention_percent: float = 5.0,
         advance_deduction_percent: float = 0.0,
+        vat_percent: float = 8.0,
+        currency: str = "VND",
+        locale: str = "vi",
     ) -> str:
-        """One-click Construction Measurement Sheet (Felmérési Napló) & Monthly Progress Certificate (Teljesítésigazolás) workflow."""
+        """Quy trình lập Hồ sơ Thanh toán khối lượng hoàn thành theo Phụ lục 03a (Nghị định 99/2021/NĐ-CP) & Bảng diễn giải khối lượng nghiệm thu."""
         return (
-            f"Generate the Construction Measurement Sheet (Felmérési Napló) and Monthly Progress Payment Certificate "
-            f"(`{certificate_number}`) for `{project_name}` from `{contract_boq_xlsx_path}`:\n"
-            "1. Inspect the contracted BoQ with `inspect_and_audit_boq_xlsx` to confirm active items and contracted unit prices.\n"
-            f"2. Call `generate_progress_certificate` with `retention_percent={retention_percent}` and "
-            f"`advance_deduction_percent={advance_deduction_percent}` to compute previous, current, and cumulative quantities/amounts.\n"
-            "3. Flag any item exceeding 100% of contracted quantity (Pótmunka / Variation Order required) and export the 2-sheet Excel workbook "
-            "(`1_Teljesítésigazolás` and `2_Felmérési_Napló`) with live formulas and FMV/ME signature blocks."
+            f"Lập Hồ sơ Thanh toán khối lượng hoàn thành theo mẫu Phụ lục 03a (NĐ 99/2021/NĐ-CP) và Bảng diễn giải khối lượng nghiệm thu "
+            f"(`{certificate_number}`) cho dự án `{project_name}` từ file hợp đồng `{contract_boq_xlsx_path}`:\n"
+            "1. Gọi `inspect_and_audit_boq_xlsx` để kiểm tra danh mục hạng mục hợp đồng và đơn giá hợp đồng.\n"
+            f"2. Gọi `generate_progress_certificate` với `locale='{locale}'`, `currency='{currency}'`, `retention_percent={retention_percent}`, "
+            f"`advance_deduction_percent={advance_deduction_percent}`, `vat_percent={vat_percent}` để tính lũy kế kỳ trước, kỳ này, đến kỳ này và giá trị đề nghị thanh toán.\n"
+            "3. Cảnh báo các hạng mục vượt 100% khối lượng hợp đồng (khối lượng phát sinh cần lập phụ lục) và xuất file Excel 2 sheet "
+            "(`1_PL03a_Thanh_Toan` và `2_Dien_Giai_Khoi_Luong`) có công thức động và khối chữ ký 3 bên (Nhà thầu – TVGS – Chủ đầu tư)."
         )

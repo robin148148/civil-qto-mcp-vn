@@ -186,7 +186,17 @@ def apply_boq_modifications_and_pricing(
                 hdr_txt = str(ws.cell(sheet_col_maps[rp.sheet_name][0], col_i).value or "").lower()
                 if any(
                     k in hdr_txt
-                    for k in ("megjegyz", "comment", "indok", "remark", "note", "bemerkung", "hinweis")
+                    for k in (
+                        "ghi chú",
+                        "ghi chu",
+                        "megjegyz",
+                        "comment",
+                        "indok",
+                        "remark",
+                        "note",
+                        "bemerkung",
+                        "hinweis",
+                    )
                 ):
                     comment_col = col_i
                     break
@@ -305,13 +315,27 @@ def apply_boq_modifications_and_pricing(
                     hdr_txt = str(_ws.cell(_h_row, col_i).value or "").lower()
                     if any(
                         k in hdr_txt
-                        for k in ("megjegyz", "comment", "indok", "remark", "note", "bemerkung", "hinweis")
+                        for k in (
+                            "ghi chú",
+                            "ghi chu",
+                            "megjegyz",
+                            "comment",
+                            "indok",
+                            "remark",
+                            "note",
+                            "bemerkung",
+                            "hinweis",
+                        )
                     ):
                         _ws.cell(target_r, col_i, note_val).font = red_note
                         break
 
         for si in s_items:
-            is_variation_pair = si.item_mode in ("VARIATION_PAIR", "KIV_ESZREVETEL_PAIR")
+            is_variation_pair = si.item_mode in (
+                "VARIATION_PAIR",
+                "KIV_ESZREVETEL_PAIR",
+                "PHAT_SINH_TANG_GIAM",
+            )
             if sum_row_idx is not None:
                 ws.insert_rows(sum_row_idx, amount=2 if is_variation_pair else 1)
                 ins_r = sum_row_idx
@@ -322,7 +346,7 @@ def apply_boq_modifications_and_pricing(
             if is_variation_pair:
                 if si.original_row_number is None:
                     raise ValueError(
-                        "original_row_number is required when item_mode is 'VARIATION_PAIR' or 'KIV_ESZREVETEL_PAIR'."
+                        "original_row_number is required when item_mode is 'VARIATION_PAIR', 'KIV_ESZREVETEL_PAIR', or 'PHAT_SINH_TANG_GIAM'."
                     )
                 orig_r = si.original_row_number
                 orig_item_no = ws_val.cell(orig_r, c_map["item_no"] + 1).value if "item_no" in c_map else ""
@@ -336,16 +360,15 @@ def apply_boq_modifications_and_pricing(
                 if "unit_price" in c_map and "mat_unit" not in c_map:
                     orig_mat = _to_float(ws_val.cell(orig_r, c_map["unit_price"] + 1).value) or 0.0
 
-                ded_note = (
-                    "kiv. észrevétel (-): elmaradó eredeti tétel"
-                    if si.item_mode == "KIV_ESZREVETEL_PAIR"
-                    else "Variation order (-): omitted original item"
-                )
-                plus_code = (
-                    "kiv. észrevétel"
-                    if si.item_mode == "KIV_ESZREVETEL_PAIR"
-                    else (si.code if si.code != "K-tétel" else "VO+")
-                )
+                if si.item_mode == "PHAT_SINH_TANG_GIAM":
+                    ded_note = "Phát sinh giảm (-): cắt bỏ hạng mục gốc theo thiết kế cũ"
+                    plus_code = si.code if si.code not in ("K-tétel", "") else "PS+"
+                elif si.item_mode == "KIV_ESZREVETEL_PAIR":
+                    ded_note = "kiv. észrevétel (-): elmaradó eredeti tétel"
+                    plus_code = "kiv. észrevétel"
+                else:
+                    ded_note = "Variation order (-): omitted original item"
+                    plus_code = si.code if si.code != "K-tétel" else "VO+"
 
                 # 1) '-' Deduction row: exact original text & exact original unit price
                 _populate_item_row(
@@ -380,10 +403,15 @@ def apply_boq_modifications_and_pricing(
                 last_item_row = ins_r + 1
                 obs_pairs_count += 1
             else:
+                default_item_no = (
+                    f"PS-{k_inserted_count + 1}"
+                    if si.item_mode == "PHAT_SINH"
+                    else f"K-{k_inserted_count + 1}"
+                )
                 _populate_item_row(
                     target_r=ins_r,
                     template_r=last_item_row,
-                    item_no_val=si.item_number or f"K-{k_inserted_count + 1}",
+                    item_no_val=si.item_number or default_item_no,
                     code_val=si.code,
                     desc_val=si.description,
                     qty_val=si.quantity,

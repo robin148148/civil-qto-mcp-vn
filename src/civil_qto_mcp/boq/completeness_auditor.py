@@ -49,13 +49,15 @@ def audit_technological_completeness(
     cad_curb_length_m: float | None = None,
     cad_asphalt_tie_in_length_m: float | None = None,
     cad_shallow_pipe_concrete_m3: float | None = None,
-    project_profile: Literal["STANDARD", "LIDL_BBS", "GENERAL_CONTRACTOR_TENDER"] = "STANDARD",
-    locale: Literal["en", "de", "hu"] = "hu",
+    project_profile: Literal[
+        "VN_TCVN_TT12", "STANDARD", "LIDL_BBS", "GENERAL_CONTRACTOR_TENDER"
+    ] = "VN_TCVN_TT12",
+    locale: Literal["vi", "en", "de", "hu"] = "vi",
 ) -> TechnologicalCompletenessReport:
     """
-    Scan a BoQ workbook for technologically omitted companion items (K-tétel candidates)
+    Scan a BoQ workbook for technologically omitted companion items (Hạng mục phát sinh / K-tétel candidates)
     across roadworks, block paving, gravity sewers, pressure water lines, foundations, and industrial slabs,
-    including client-specific profile checks (e.g., LIDL_BBS) and RFI question generation.
+    including Vietnam TCVN / TT12/2021 & client-specific profile checks (e.g., LIDL_BBS) and RFI question generation.
     """
     audit_rep = inspect_and_audit_boq_xlsx(
         file_path=boq_xlsx_path,
@@ -88,20 +90,46 @@ def audit_technological_completeness(
         just_en: str,
         mat_p: float = 0.0,
         lab_p: float = 0.0,
+        desc_vi: str | None = None,
+        just_vi: str | None = None,
+        mat_p_vnd: float | None = None,
+        lab_p_vnd: float | None = None,
     ) -> None:
-        desc = desc_hu if locale == "hu" else desc_en
-        just = just_hu if locale == "hu" else just_en
-        idx_num = len(findings) + 1
+        if locale == "vi":
+            desc = desc_vi or desc_en
+            just = just_vi or just_en
+            eff_mode: Literal["PHAT_SINH", "K_TETEL", "SUPPLEMENTAL_ITEM"] = "PHAT_SINH"
+            eff_code = f"PS-{len(findings) + 1:02d}"
+            eff_item_no = f"PS-{len(findings) + 1}"
+            eff_mat = mat_p_vnd if mat_p_vnd is not None else mat_p
+            eff_lab = lab_p_vnd if lab_p_vnd is not None else lab_p
+        elif locale == "hu":
+            desc = desc_hu
+            just = just_hu
+            eff_mode = "K_TETEL"
+            eff_code = "K-tétel"
+            eff_item_no = f"K-{len(findings) + 1}"
+            eff_mat = mat_p
+            eff_lab = lab_p
+        else:
+            desc = desc_en
+            just = just_en
+            eff_mode = "SUPPLEMENTAL_ITEM"
+            eff_code = f"SUPP-{len(findings) + 1:02d}"
+            eff_item_no = f"K-{len(findings) + 1}"
+            eff_mat = mat_p
+            eff_lab = lab_p
+
         supp = BoQSupplementalItemInput(
             sheet_name=trig_item.sheet_name,
-            item_mode="K_TETEL" if locale == "hu" else "SUPPLEMENTAL_ITEM",
-            item_number=f"K-{idx_num}",
-            code="K-tétel" if locale == "hu" else f"SUPP-{idx_num:02d}",
+            item_mode=eff_mode,
+            item_number=eff_item_no,
+            code=eff_code,
             description=desc,
             quantity=round(qty, 2),
             unit=unit,
-            material_unit_price=mat_p,
-            labor_unit_price=lab_p,
+            material_unit_price=eff_mat,
+            labor_unit_price=eff_lab,
             justification_note=just,
         )
         findings.append(
@@ -120,31 +148,75 @@ def audit_technological_completeness(
         )
 
     # -------------------------------------------------------------------------
-    # 1. ASPHALT_CHAIN
+    # 1. ASPHALT_CHAIN (Chuỗi công nghệ Bê tông nhựa - TCVN 13567-1:2022)
     # -------------------------------------------------------------------------
     asphalt_items = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("ac 11", "ac 16", "ac 22", "sma ", "aszfalt kopó", "aszfalt kötő", "asphalt wearing", "asphalt binder"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "bê tông nhựa",
+                "be tong nhua",
+                "btnc",
+                "btn ",
+                "nhựa nóng",
+                "nhua nong",
+                "c12.5",
+                "c19",
+                "r25",
+                "ac 11",
+                "ac 16",
+                "ac 22",
+                "sma ",
+                "aszfalt kopó",
+                "aszfalt kötő",
+                "asphalt wearing",
+                "asphalt binder",
+            )
+        )
         and "bont" not in it.description.lower()
         and "demol" not in it.description.lower()
+        and "phá dỡ" not in it.description.lower()
+        and "cào bóc" not in it.description.lower()
     ]
     if asphalt_items:
         active_chains.append("ASPHALT_CHAIN")
         trig = asphalt_items[0]
-        # Estimate asphalt surface area in m2 (if given in m3 with 5-8cm thickness, multiply by ~16)
         asph_area_m2 = 0.0
         for ai in asphalt_items:
             if ai.canonical_unit == "m2":
                 asph_area_m2 = max(asph_area_m2, ai.canonical_quantity)
             elif ai.canonical_unit == "m3":
                 asph_area_m2 = max(asph_area_m2, ai.canonical_quantity / 0.06)
+            elif ai.canonical_unit == "t":
+                asph_area_m2 = max(asph_area_m2, (ai.canonical_quantity / 2.40) / 0.06)
         if asph_area_m2 <= 0:
             asph_area_m2 = 500.0
 
-        # 1a. Bituminous tack coat (kellősítés / rétegragasztás)
+        # 1a. Bituminous tack coat (Tưới nhựa dính bám / thấm bám)
         if len(asphalt_items) >= 2 and not _has_any(
-            items, ("kellősít", "kellosit", "rétegragaszt", "emulzió", "tack coat", "bitumen emulsion", "haftkleber")
+            items,
+            (
+                "dính bám",
+                "dinh bam",
+                "thấm bám",
+                "tham bam",
+                "tưới nhựa",
+                "tuoi nhua",
+                "nhũ tương",
+                "nhu tuong",
+                "crs-1",
+                "css-1",
+                "mc70",
+                "kellősít",
+                "kellosit",
+                "rétegragaszt",
+                "emulzió",
+                "tack coat",
+                "bitumen emulsion",
+                "haftkleber",
+            ),
         ):
             tack_area = round(asph_area_m2 * max(len(asphalt_items) - 1, 1), 1)
             _add_finding(
@@ -154,17 +226,37 @@ def audit_technological_completeness(
                 trig_item=trig,
                 desc_hu="Aszfaltrétegek közötti bitumenemulziós rétegragasztás (kellősítés C40B 60-3, 0,40 kg/m2)",
                 desc_en="Bituminous tack coat between asphalt courses (C40B emulsion, 0.40 kg/m2)",
+                desc_vi="Tưới nhựa dính bám giữa các lớp bê tông nhựa bằng nhũ tương CRS-1/CSS-1 (tiêu chuẩn 0,5 kg/m2, TCVN 13567-1:2022)",
                 qty=tack_area,
                 unit="m2",
                 just_hu="Többrétegű aszfalt pályaszerkezetnél a rétegek együttdolgozásához előírt bitumenemulziós rétegragasztás hiányzik a kiírásból.",
                 just_en="Multi-layer asphalt structure requires bituminous tack coat between courses.",
+                just_vi="Kết cấu mặt đường bê tông nhựa nhiều lớp bắt buộc phải có công tác tưới nhựa dính bám giữa các lớp theo TCVN 13567-1:2022 nhưng bảng tiên lượng đang bị thiếu.",
                 mat_p=350.0,
                 lab_p=250.0,
+                mat_p_vnd=12000.0,
+                lab_p_vnd=6000.0,
             )
 
-        # 1b. Tie-in saw-cutting & joint sealing
+        # 1b. Tie-in saw-cutting & joint sealing (Cắt mạch nhựa nối tiếp)
         if not _has_any(
-            items, ("hézagkiönt", "hezagkiont", "hézagszalag", "aszfalt vágás", "aszfaltvágás", "saw cut", "joint seal", "fugenband")
+            items,
+            (
+                "cắt mạch",
+                "cat mach",
+                "cắt mặt đường",
+                "cat mat duong",
+                "cắt bê tông nhựa",
+                "nối tiếp",
+                "hézagkiönt",
+                "hezagkiont",
+                "hézagszalag",
+                "aszfalt vágás",
+                "aszfaltvágás",
+                "saw cut",
+                "joint seal",
+                "fugenband",
+            ),
         ):
             tie_len = cad_asphalt_tie_in_length_m or round(math.sqrt(asph_area_m2) * 1.5, 1)
             _add_finding(
@@ -174,23 +266,45 @@ def audit_technological_completeness(
                 trig_item=trig,
                 desc_hu="Meglévő aszfaltburkolat teljes vastagságú vágása és csatlakozási munkahézag bitumenes kiöntése / hézagszalagozása",
                 desc_en="Full-depth saw-cutting of existing asphalt and hot-applied bituminous joint sealing at tie-ins",
+                desc_vi="Cắt mạch mặt đường bê tông nhựa cũ chiều sâu toàn lớp và quét nhựa nóng xử lý khe nối tiếp giáp",
                 qty=tie_len,
-                unit="fm" if locale == "hu" else "m",
+                unit="fm" if locale == "hu" else ("md" if locale == "vi" else "m"),
                 just_hu="Új és meglévő aszfaltburkolat csatlakozásánál technológiailag kötelező a vágás és a bitumenes hézagzárás.",
                 just_en="Tie-in between new and existing asphalt requires full-depth saw-cutting and bituminous joint sealing.",
+                just_vi="Vị trí vuốt nối giữa mặt đường bê tông nhựa mới và mặt đường hiện hữu bắt buộc phải cắt mạch tạo mép thẳng và tưới nhựa dính bám mép nối.",
                 mat_p=2000.0,
                 lab_p=3000.0,
+                mat_p_vnd=18000.0,
+                lab_p_vnd=45000.0,
             )
 
     # -------------------------------------------------------------------------
-    # 2. PAVING_BLOCK_CHAIN & ROAD CURBS
+    # 2. PAVING_BLOCK_CHAIN & ROAD CURBS (Chuỗi vỉa hè & Bó vỉa)
     # -------------------------------------------------------------------------
     paving_items = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("térkő", "terko", "block paving", "concrete paving", "betonsteinpflaster"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "gạch block",
+                "gach block",
+                "terrazzo",
+                "tự chèn",
+                "tu chen",
+                "lát vỉa hè",
+                "lat via he",
+                "đá tự nhiên lát",
+                "térkő",
+                "terko",
+                "block paving",
+                "concrete paving",
+                "betonsteinpflaster",
+            )
+        )
         and "alap" not in it.description.lower()
         and "bont" not in it.description.lower()
+        and "phá dỡ" not in it.description.lower()
     ]
     if paving_items or asphalt_items:
         if paving_items:
@@ -198,9 +312,11 @@ def audit_technological_completeness(
         trig_p = paving_items[0] if paving_items else asphalt_items[0]
         pav_area = sum(it.canonical_quantity for it in paving_items) if paving_items else 200.0
 
-        # Check if ANY curb is present on the same sheet
         sheet_items = [it for it in items if it.sheet_name == trig_p.sheet_name]
-        if not _has_any(sheet_items, ("szegély", "szegely", "curb", "kerb", "bordstein", "randeinfassung")):
+        if not _has_any(
+            sheet_items,
+            ("bó vỉa", "bo via", "đan rãnh", "tấm đan", "szegély", "szegely", "curb", "kerb", "bordstein", "randeinfassung"),
+        ):
             curb_len = cad_curb_length_m or round(4.0 * math.sqrt(max(pav_area, 50.0)), 1)
             _add_finding(
                 rule_id="PAV-01-MISSING-CURB",
@@ -209,30 +325,79 @@ def audit_technological_completeness(
                 trig_item=trig_p,
                 desc_hu="15×25×100 cm-es előregyártott kiemelt / kerti betonszegély építése C20/25-XC2-16-F2 szegélyalap és háttámasz betonba ágyazva",
                 desc_en="Precast concrete road/garden curb 15x25x100 cm set in C20/25 concrete bed and haunching (EN 1340)",
+                desc_vi="Lắp đặt bó vỉa bê tông đúc sẵn M300 (kích thước 23x26x100 cm) kèm bê tông đệm chân M150 và xây chít mạch vữa XM M100",
                 qty=curb_len,
-                unit="fm" if locale == "hu" else "m",
+                unit="fm" if locale == "hu" else ("md" if locale == "vi" else "m"),
                 just_hu="A burkolatépítési munkalapból teljesen hiányzik a burkolat megtámasztására szolgáló betonszegély.",
                 just_en="Pavement schedule omits perimeter concrete curb edge restraint and C20/25 concrete haunching.",
+                just_vi="Bảng khối lượng hạng mục mặt đường/vỉa hè thiếu hoàn toàn công tác bó vỉa bê tông và bê tông đệm chân giữ ổn định mép kết cấu.",
                 mat_p=8000.0,
                 lab_p=6500.0,
+                mat_p_vnd=215000.0,
+                lab_p_vnd=95000.0,
             )
 
     # -------------------------------------------------------------------------
-    # 3. GRAVITY_SEWER_CHAIN
+    # 3. GRAVITY_SEWER_CHAIN (Chuỗi Thoát nước tự chảy - TCVN 7957:2023)
     # -------------------------------------------------------------------------
     sewer_pipes = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("kg-pvc", "kgem", "pragma", "sn8", "szennyvízcs", "csapadékcs", "sewer pipe", "kanalrohr"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "cống btct",
+                "cong btct",
+                "cống tròn",
+                "cong tron",
+                "cống hộp",
+                "cong hop",
+                "thoát nước",
+                "thoat nuoc",
+                "ống upvc",
+                "ong upvc",
+                "ống hdpe gân",
+                "kg-pvc",
+                "kgem",
+                "pragma",
+                "sn8",
+                "szennyvízcs",
+                "csapadékcs",
+                "sewer pipe",
+                "kanalrohr",
+            )
+        )
     ]
     if sewer_pipes:
         active_chains.append("GRAVITY_SEWER_CHAIN")
         trig_s = sewer_pipes[0]
 
-        # 3a. Manhole & Inspection Chamber count vs. Cast-Iron Cover count parity!
+        cover_keywords = (
+            "nắp hố ga",
+            "nap ho ga",
+            "nắp gang",
+            "nap gang",
+            "song chắn rác",
+            "song chan rac",
+            "aknafedlap",
+            "fedlap",
+            "manhole cover",
+            "schachtabdeckung",
+        )
+        manhole_body_items = [
+            it
+            for it in items
+            if not any(ck in it.description.lower() for ck in cover_keywords)
+        ]
         manhole_bodies_qty = _sum_qty_matching(
-            items,
+            manhole_body_items,
             (
+                "hố ga",
+                "ho ga",
+                "giếng thăm",
+                "gieng tham",
+                "hố thu",
+                "ho thu",
                 "beton akna",
                 "betonakna",
                 "tisztítóakna",
@@ -244,10 +409,7 @@ def audit_technological_completeness(
                 "betonschacht",
             ),
         )
-        cover_qty = _sum_qty_matching(
-            items,
-            ("aknafedlap", "fedlap", "manhole cover", "schachtabdeckung"),
-        )
+        cover_qty = _sum_qty_matching(items, cover_keywords)
         if manhole_bodies_qty > cover_qty and (manhole_bodies_qty - cover_qty) >= 1.0:
             missing_cov = round(manhole_bodies_qty - cover_qty, 1)
             _add_finding(
@@ -257,19 +419,36 @@ def audit_technological_completeness(
                 trig_item=trig_s,
                 desc_hu="D400 terhelési osztályú öntöttvas aknafedlap és teleszkópos lezárás a tisztító-/vizsgálóaknákhoz",
                 desc_en="D400 ductile iron manhole cover and frame (EN 124) for inspection chambers",
+                desc_vi="Cung cấp và lắp đặt nắp hố ga gang cầu tải trọng D400 (kèm khung, EN 124 / TCVN 10333-3:2014) cho các hố ga còn thiếu",
                 qty=missing_cov,
-                unit="db" if locale == "hu" else "pcs",
+                unit="db" if locale == "hu" else ("bộ" if locale == "vi" else "pcs"),
                 just_hu=f"A kiírásban összesen {manhole_bodies_qty:.0f} db akna szerepel, de csak {cover_qty:.0f} db aknafedlap van kiírva ({missing_cov:.0f} db fedlap hiányzik!).",
                 just_en=f"BoQ specifies {manhole_bodies_qty:.0f} manhole/inspection chambers but only {cover_qty:.0f} covers ({missing_cov:.0f} covers missing).",
+                just_vi=f"Bảng tiên lượng có {manhole_bodies_qty:.0f} hố ga/giếng thăm nhưng chỉ có {cover_qty:.0f} bộ nắp hố ga/song chắn rác (đang thiếu {missing_cov:.0f} bộ!).",
                 mat_p=38000.0,
                 lab_p=12000.0,
+                mat_p_vnd=2450000.0,
+                lab_p_vnd=350000.0,
             )
 
-        # 3b. Shallow pipe C12/15 concrete protection if CAD hint provided
         if (
             cad_shallow_pipe_concrete_m3 is not None
             and cad_shallow_pipe_concrete_m3 > 0
-            and not _has_any(items, ("körbebetonoz", "korbebetonoz", "védőbeton", "concrete encase", "betonummantelung"))
+            and not _has_any(
+                items,
+                (
+                    "bọc bê tông",
+                    "boc be tong",
+                    "bảo vệ ống",
+                    "bao ve ong",
+                    "bê tông gia cố cống",
+                    "körbebetonoz",
+                    "korbebetonoz",
+                    "védőbeton",
+                    "concrete encase",
+                    "betonummantelung",
+                ),
+            )
         ):
             _add_finding(
                 rule_id="SEW-02-SHALLOW-CONCRETE-ENCASEMENT",
@@ -278,27 +457,67 @@ def audit_technological_completeness(
                 trig_item=trig_s,
                 desc_hu="C12/15-X0b(H)-24-F1 soványbeton védő körbebetonozás (15 cm vtg.) 1,00 m-nél kisebb takarású csatornaszakaszokon",
                 desc_en="C12/15 lean concrete protective encasement (15 cm thickness) for shallow pipes (<1.00 m cover)",
+                desc_vi="Bê tông bọc bảo vệ cống/ống M150 đá 1x2 (dày 15 cm) tại các đoạn chôn nông có chiều dày lớp đất phủ < 1,00 m (TCVN 7957:2023)",
                 qty=cad_shallow_pipe_concrete_m3,
                 unit="m3",
                 just_hu="1,00 m alatti takarású csatornaszakaszon szabvány (EN 1610) és műszaki leírás szerint kötelező a 15 cm C12/15 védő körbebetonozás.",
                 just_en="Pipe spans with crown cover < 1.00 m require 15 cm C12/15 lean concrete protective encasement per EN 1610.",
+                just_vi="Các đoạn tuyến cống/ống thoát nước có chiều dày đất phủ trên đỉnh ống < 1,00 m dưới lòng đường bắt buộc phải bọc bê tông bảo vệ theo TCVN 7957:2023.",
                 mat_p=35000.0,
                 lab_p=17000.0,
+                mat_p_vnd=1250000.0,
+                lab_p_vnd=420000.0,
             )
 
     # -------------------------------------------------------------------------
-    # 4. PRESSURE_WATER_CHAIN
+    # 4. PRESSURE_WATER_CHAIN (Chuỗi Cấp nước áp lực / PCCC)
     # -------------------------------------------------------------------------
     pressure_pipes = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("pe100", "kpe ", "sdr11", "sdr17", "nyomócső", "ivóvíz", "tűzivíz"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "cấp nước",
+                "cap nuoc",
+                "pccc",
+                "chữa cháy",
+                "chua chay",
+                "ống hdpe",
+                "ong hdpe",
+                "ống ppr",
+                "ong ppr",
+                "pn10",
+                "pn16",
+                "pe100",
+                "kpe ",
+                "sdr11",
+                "sdr17",
+                "nyomócső",
+                "ivóvíz",
+                "tűzivíz",
+            )
+        )
     ]
     if pressure_pipes:
         active_chains.append("PRESSURE_WATER_CHAIN")
         trig_w = pressure_pipes[0]
         w_len = sum(it.canonical_quantity for it in pressure_pipes)
-        if not _has_any(items, ("nyomáspróba", "nyomasproba", "pressure test", "druckprüfung")):
+        if not _has_any(
+            items,
+            (
+                "thử áp",
+                "thu ap",
+                "súc rửa",
+                "suc rua",
+                "khử trùng",
+                "khu trung",
+                "nyomáspróba",
+                "nyomasproba",
+                "pressure test",
+                "druckprüfung",
+            ),
+        ):
             _add_finding(
                 rule_id="WAT-01-PRESSURE-TEST",
                 chain="PRESSURE_WATER_CHAIN",
@@ -306,27 +525,68 @@ def audit_technological_completeness(
                 trig_item=trig_w,
                 desc_hu="Nyomott víz-/tűzivízvezeték nyomáspróbája, fertőtlenítése és laboratóriumi vízmintavétele jegyzőkönyvvel",
                 desc_en="Hydrostatic pressure test, disinfection, flushing, and accredited water quality sampling (EN 805)",
+                desc_vi="Công tác thử áp lực thủy lực đường ống cấp nước/PCCC, súc rửa, khử trùng và lấy mẫu xét nghiệm nước đạt quy chuẩn QCVN 01-1:2018/BYT",
                 qty=1.0,
-                unit="klt" if locale == "hu" else "ls",
+                unit="klt" if locale == "hu" else ("trọn gói" if locale == "vi" else "ls"),
                 just_hu=f"A {w_len:.1f} fm nyomóvezeték üzembe helyezéséhez kötelező a nyomáspróba, fertőtlenítés és akkreditált vízmintavétel.",
                 just_en=f"Pressure pipeline ({w_len:.1f} m) requires hydrostatic testing, disinfection, and water quality certification.",
+                just_vi=f"Tuyến ống cấp nước áp lực dài {w_len:.1f} m bắt buộc phải có hạng mục thử áp lực, súc rửa và khử trùng trước khi nghiệm thu đưa vào sử dụng.",
                 mat_p=30000.0,
                 lab_p=180000.0,
+                mat_p_vnd=1500000.0,
+                lab_p_vnd=4500000.0,
             )
 
     # -------------------------------------------------------------------------
-    # 5. RC_FOUNDATION_CHAIN
+    # 5. RC_FOUNDATION_CHAIN (Chuỗi Móng BTCT - TCVN 5574:2018)
     # -------------------------------------------------------------------------
     found_items = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("alaptest", "alaplemez", "sávalap", "kehelyalap", "szerkezeti vasbeton", "foundation concrete"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "bê tông móng",
+                "be tong mong",
+                "móng đơn",
+                "mong don",
+                "móng băng",
+                "mong bang",
+                "móng bè",
+                "mong be",
+                "đài cọc",
+                "dai coc",
+                "alaptest",
+                "alaplemez",
+                "sávalap",
+                "kehelyalap",
+                "szerkezeti vasbeton",
+                "foundation concrete",
+            )
+        )
+        and "lót" not in it.description.lower()
+        and "lot" not in it.description.lower()
     ]
     if found_items:
         active_chains.append("RC_FOUNDATION_CHAIN")
         trig_f = found_items[0]
         f_vol = sum(it.canonical_quantity for it in found_items)
-        if not _has_any(items, ("szerelőbeton", "szerelő beton", "szerelobeton", "blinding concrete", "sauberkeitsschicht")):
+        if not _has_any(
+            items,
+            (
+                "bê tông lót",
+                "be tong lot",
+                "bt lót",
+                "bt lot",
+                "lót móng",
+                "lot mong",
+                "szerelőbeton",
+                "szerelő beton",
+                "szerelobeton",
+                "blinding concrete",
+                "sauberkeitsschicht",
+            ),
+        ):
             blind_v = round(f_vol * 0.18, 1)
             _add_finding(
                 rule_id="FND-01-BLINDING-CONCRETE",
@@ -335,21 +595,42 @@ def audit_technological_completeness(
                 trig_item=trig_f,
                 desc_hu="C12/15-X0b(H)-24-F1 szerelőbeton készítése 10 cm vastagságban alaptestek/alaplemez alá",
                 desc_en="C12/15 lean blinding concrete 10 cm thick below structural foundations",
+                desc_vi="Bê tông lót móng M100 đá 4x6 (hoặc đá 1x2) dày 10 cm mở rộng mỗi bên 10 cm dưới đáy móng/đài cọc (TCVN 5574:2018)",
                 qty=max(blind_v, 5.0),
                 unit="m3",
                 just_hu="Vasbeton alaptestek és alaplemezek alá a vasszerelés tiszta elhelyezéséhez 10 cm szerelőbeton szükséges.",
                 just_en="Reinforced concrete foundations require a 10 cm lean concrete blinding layer.",
+                just_vi="Thi công móng BTCT/đài cọc bắt buộc phải có lớp bê tông lót M100 dày 10 cm tạo mặt phẳng sạch để đặt cốt thép và chống mất nước xi măng.",
                 mat_p=38000.0,
                 lab_p=14500.0,
+                mat_p_vnd=1150000.0,
+                lab_p_vnd=380000.0,
             )
 
     # -------------------------------------------------------------------------
-    # 6. INDUSTRIAL_SLAB_CHAIN
+    # 6. INDUSTRIAL_SLAB_CHAIN (Chuỗi Nền bê tông nhà xưởng)
     # -------------------------------------------------------------------------
     slab_items = [
         it
         for it in items
-        if any(k in it.description.lower() for k in ("ipari padló", "iparipadló", "térbeton", "industrial floor", "industrieboden"))
+        if any(
+            k in it.description.lower()
+            for k in (
+                "nền nhà xưởng",
+                "nen nha xuong",
+                "sàn công nghiệp",
+                "san cong nghiep",
+                "bê tông nền",
+                "be tong nen",
+                "sân bê tông",
+                "san be tong",
+                "ipari padló",
+                "iparipadló",
+                "térbeton",
+                "industrial floor",
+                "industrieboden",
+            )
+        )
     ]
     if slab_items:
         active_chains.append("INDUSTRIAL_SLAB_CHAIN")
@@ -358,7 +639,23 @@ def audit_technological_completeness(
             it.canonical_quantity if it.canonical_unit == "m2" else it.canonical_quantity / 0.18
             for it in slab_items
         )
-        if not _has_any(items, ("dilatáció", "dilatacio", "hézagvág", "contraction joint", "scheinfuge")):
+        if not _has_any(
+            items,
+            (
+                "cắt khe",
+                "cat khe",
+                "khe co giãn",
+                "khe co gian",
+                "khe nhiệt",
+                "khe nhiet",
+                "chèn khe",
+                "dilatáció",
+                "dilatacio",
+                "hézagvág",
+                "contraction joint",
+                "scheinfuge",
+            ),
+        ):
             joint_len = round(sl_area * (2.0 / 6.0), 1)
             _add_finding(
                 rule_id="SLB-01-CONTRACTION-JOINTS",
@@ -367,12 +664,16 @@ def audit_technological_completeness(
                 trig_item=trig_sl,
                 desc_hu="Ipari padló / térbeton zsugorodási és dilatációs hézagainak vágása, fózolása és tartósan rugalmas poliuretán kitöltése (6×6 m raszterben)",
                 desc_en="Saw-cutting, chamfering, and polyurethane elastomeric sealing of industrial floor contraction joints (6x6 m grid)",
+                desc_vi="Cắt khe co giãn chống nứt nền bê tông (lưới 6x6 m), chèn xốp backer rod và bơm keo đàn hồi PU/Sikaflex",
                 qty=max(joint_len, 20.0),
-                unit="fm" if locale == "hu" else "m",
+                unit="fm" if locale == "hu" else ("md" if locale == "vi" else "m"),
                 just_hu="Ipari padló és térbeton építésénél a repedésmentességhez elengedhetetlen a dilatációs hézagok vágása és rugalmas kitöltése.",
                 just_en="Industrial concrete floor slabs require saw-cut contraction joints and elastomeric sealant.",
+                just_vi="Nền/sân bê tông diện tích lớn bắt buộc phải cắt khe co giãn nhiệt (lưới 6x6 m) và bơm keo chèn khe đàn hồi để chống nứt co ngót.",
                 mat_p=1200.0,
                 lab_p=1800.0,
+                mat_p_vnd=32000.0,
+                lab_p_vnd=28000.0,
             )
 
     # -------------------------------------------------------------------------
@@ -422,10 +723,16 @@ def audit_technological_completeness(
                 lab_p=4500.0,
             )
 
-    # Generate numbered Technical Clarification Questions (RFI / Műszaki Tisztázó Kérdések)
+    # Generate numbered Technical Clarification Questions (Câu hỏi làm rõ HSDT / RFI)
     clarification_questions: list[str] = []
     for idx, f in enumerate(findings, start=1):
-        if locale == "hu":
+        if locale == "vi":
+            q_str = (
+                f"{idx}. [{f.trigger_sheet} – {f.rule_id}] {f.engineering_justification} "
+                f"Đề nghị Bên mời thầu / Chủ đầu tư làm rõ xem hạng mục '{f.missing_item_description}' "
+                f"({f.recommended_quantity:.2f} {f.recommended_unit}) đã được gộp trong đơn giá hay cần bổ sung vào bảng tiên lượng mời thầu."
+            )
+        elif locale == "hu":
             q_str = (
                 f"{idx}. [{f.trigger_sheet} – {f.rule_id}] {f.engineering_justification} "
                 f"Kérjük szíves visszajelzésüket, hogy a '{f.missing_item_description}' "

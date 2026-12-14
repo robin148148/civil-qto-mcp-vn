@@ -28,20 +28,20 @@ def _estimate_pipe_outer_diameter_m(pipe_material: str, dn_mm: int, explicit_od_
     if explicit_od_mm is not None and explicit_od_mm > 0:
         return round(explicit_od_mm / 1000.0, 4)
 
-    mat = (pipe_material or "KG-PVC").upper()
+    mat = (pipe_material or "uPVC").upper()
     dn_m = dn_mm / 1000.0
-    if any(k in mat for k in ("KPE", "PE", "HDPE")):
-        # PE pressure pipes are rated by outer diameter De
+    if any(k in mat for k in ("KPE", "PE", "HDPE", "PPR")):
+        # PE/HDPE/PPR pressure pipes are rated by outer diameter De
         return round(dn_m * 1.00, 4)
-    if any(k in mat for k in ("PP", "PRAGMA", "CORRUGATED", "KORRUGÁLT")):
-        # Corrugated double-wall PP pipes have ~14% larger OD than ID
+    if any(k in mat for k in ("PP", "PRAGMA", "CORRUGATED", "KORRUGÁLT", "GAN XOAN")):
+        # Corrugated double-wall PP/HDPE pipes have ~14% larger OD than ID
         return round(dn_m * 1.14, 4)
-    if any(k in mat for k in ("CONCRETE", "VB", "VASBETON", "BETON")):
-        # Reinforced concrete pipes have thick walls (~22-24%)
+    if any(k in mat for k in ("BTCT", "CONCRETE", "VB", "VASBETON", "BETON", "BÊ TÔNG")):
+        # Reinforced concrete pipes (cống BTCT ly tâm/rung ép) have thick walls (~22-24%)
         return round(dn_m * 1.24, 4)
-    if any(k in mat for k in ("DUCTILE", "GÖMBGRAFIT", "IRON", "ACÉL", "STEEL")):
+    if any(k in mat for k in ("GANG", "THEP", "THÉP", "DUCTILE", "GÖMBGRAFIT", "IRON", "ACÉL", "STEEL")):
         return round(dn_m * 1.08, 4)
-    # Default KG-PVC / PVC-U (including socket/collar allowance)
+    # Default uPVC / KG-PVC / PVC-U (including socket/collar allowance)
     return round(dn_m * 1.04, 4)
 
 
@@ -105,7 +105,9 @@ def calculate_trench_earthwork_and_bedding(
     pipe_layers: list[str] | None = None,
     node_layers: list[str] | None = None,
     unit_scale_to_meter: float = 1.0,
-    standard_profile: Literal["EN_1610_DIN_4124", "HU_MSZ_EN_1610_TERC"] = "HU_MSZ_EN_1610_TERC",
+    standard_profile: Literal[
+        "VN_TCVN_4447_TT12", "EN_1610_DIN_4124", "HU_MSZ_EN_1610_TERC"
+    ] = "VN_TCVN_4447_TT12",
     shoring_depth_threshold_m: float = 1.25,
     hand_excavation_ratio: float = 0.15,
     crossing_hand_zone_length_m: float = 2.0,
@@ -135,7 +137,23 @@ def calculate_trench_earthwork_and_bedding(
         eff_pipe_layers = pipe_layers
         if not eff_pipe_layers:
             insp = inspect_civil_dxf(dxf_path)
-            pipe_kw = ("CSATORNA", "GERINC", "PIPE", "VEZETEK", "SEWER", "DRAIN", "VIZ", "KANAL", "KPE", "PVC")
+            pipe_kw = (
+                "CONG",
+                "ONG",
+                "THOAT",
+                "CAP_NUOC",
+                "HDPE",
+                "CSATORNA",
+                "GERINC",
+                "PIPE",
+                "VEZETEK",
+                "SEWER",
+                "DRAIN",
+                "VIZ",
+                "KANAL",
+                "KPE",
+                "PVC",
+            )
             eff_pipe_layers = [
                 lyr.layer_name
                 for lyr in insp.layers
@@ -145,7 +163,7 @@ def calculate_trench_earthwork_and_bedding(
                 eff_pipe_layers = [
                     lyr.layer_name
                     for lyr in insp.layers
-                    if lyr.entity_type_counts.get("LINE", 0) + lyr.entity_type_counts.get("LWPOLYLINE", 0) > 0
+                    if lyr.entity_types.get("LINE", 0) + lyr.entity_types.get("LWPOLYLINE", 0) > 0
                 ]
 
         net_report = extract_utility_network_and_levels(

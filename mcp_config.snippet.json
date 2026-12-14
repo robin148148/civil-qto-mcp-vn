@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "civil-qto-vn": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/robin148148/civil-qto-mcp-vn.git",
+        "civil-qto-mcp"
+      ]
+    }
+  }
+}

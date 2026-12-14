@@ -61,7 +61,7 @@ def compare_drawing_and_boq_revisions(
     old_boq_xlsx_path: str | Path | None = None,
     new_boq_xlsx_path: str | Path | None = None,
     sheet_names: list[str] | None = None,
-    locale: Literal["en", "de", "hu"] = "hu",
+    locale: Literal["vi", "en", "de", "hu"] = "vi",
 ) -> RevisionComparisonReport:
     """
     Compare Old vs. New (or Design vs. As-Built) CAD drawings and/or BoQ Excel workbooks,
@@ -205,15 +205,23 @@ def compare_drawing_and_boq_revisions(
                 ready_vars.append(
                     BoQSupplementalItemInput(
                         sheet_name=n_it.sheet_name,
-                        item_mode="K_TETEL" if locale == "hu" else "SUPPLEMENTAL_ITEM",
-                        item_number=n_it.item_number or f"K-{added_cnt}",
-                        code=n_it.code or ("K-tétel" if locale == "hu" else "SUPP"),
+                        item_mode=(
+                            "PHAT_SINH"
+                            if locale == "vi"
+                            else ("K_TETEL" if locale == "hu" else "SUPPLEMENTAL_ITEM")
+                        ),
+                        item_number=n_it.item_number or (f"PS-{added_cnt}" if locale == "vi" else f"K-{added_cnt}"),
+                        code=n_it.code or ("PS" if locale == "vi" else ("K-tétel" if locale == "hu" else "SUPP")),
                         description=n_it.description,
                         quantity=n_it.quantity,
                         unit=n_it.raw_unit,
                         material_unit_price=n_it.material_unit_price or n_up,
                         labor_unit_price=n_it.labor_unit_price or 0.0,
-                        justification_note="Új revíziós / pótmunka tétel" if locale == "hu" else "Added in new revision",
+                        justification_note=(
+                            "Hạng mục phát sinh mới so với hồ sơ thiết kế gốc"
+                            if locale == "vi"
+                            else ("Új revíziós / pótmunka tétel" if locale == "hu" else "Added in new revision")
+                        ),
                     )
                 )
             elif o_it is not None and n_it is None:
@@ -287,7 +295,11 @@ def compare_drawing_and_boq_revisions(
                 ready_vars.append(
                     BoQSupplementalItemInput(
                         sheet_name=o_it.sheet_name,
-                        item_mode="KIV_ESZREVETEL_PAIR" if locale == "hu" else "VARIATION_PAIR",
+                        item_mode=(
+                            "PHAT_SINH_TANG_GIAM"
+                            if locale == "vi"
+                            else ("KIV_ESZREVETEL_PAIR" if locale == "hu" else "VARIATION_PAIR")
+                        ),
                         original_row_number=o_it.row_number,
                         description=n_it.description,
                         quantity=n_it.quantity,
@@ -295,9 +307,13 @@ def compare_drawing_and_boq_revisions(
                         material_unit_price=n_it.material_unit_price or n_up,
                         labor_unit_price=n_it.labor_unit_price or 0.0,
                         justification_note=(
-                            f"Revíziós eltérés: mennyiség {o_it.quantity} -> {n_it.quantity} {n_it.raw_unit}"
-                            if locale == "hu"
-                            else f"Revision delta: quantity {o_it.quantity} -> {n_it.quantity} {n_it.raw_unit}"
+                            f"Điều chỉnh phiên bản: khối lượng {o_it.quantity} -> {n_it.quantity} {n_it.raw_unit}"
+                            if locale == "vi"
+                            else (
+                                f"Revíziós eltérés: mennyiség {o_it.quantity} -> {n_it.quantity} {n_it.raw_unit}"
+                                if locale == "hu"
+                                else f"Revision delta: quantity {o_it.quantity} -> {n_it.quantity} {n_it.raw_unit}"
+                            )
                         ),
                     )
                 )

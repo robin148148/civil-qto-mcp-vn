@@ -29,6 +29,32 @@ from civil_qto_mcp.models.boq_models import (
     SupplierRfqPackage,
 )
 
+# Built-in Tier-3 Vietnam reference benchmark rules (VND: VL - NC - MTC, tham khảo mặt bằng VN)
+BUILTIN_BENCHMARKS_VN: list[tuple[tuple[str, ...], str, float, float, float, bool, str]] = [
+    (("btnc 12.5", "bê tông nhựa chặt 12.5", "be tong nhua 12.5", "btn 12.5"), "m2", 215000.0, 18000.0, 42000.0, True, "Rải thảm bê tông nhựa chặt BTNC 12.5 dày 5 cm (VNĐ)"),
+    (("btnc 19", "bê tông nhựa chặt 19", "be tong nhua 19", "btn 19"), "m2", 275000.0, 22000.0, 52000.0, True, "Rải thảm bê tông nhựa chặt BTNC 19 dày 7 cm (VNĐ)"),
+    (("tưới nhựa dính bám", "tưới nhựa thấm bám", "nhũ tương", "mc70"), "m2", 14000.0, 3500.0, 4500.0, True, "Tưới nhựa thấm bám / dính bám nhũ tương (VNĐ)"),
+    (("cpđd loại i", "cpdd loai i", "cấp phối đá dăm loại i", "cap phoi da dam loai 1"), "m3", 435000.0, 48000.0, 125000.0, True, "Thi công lớp móng cấp phối đá dăm loại I Dmax 25 (VNĐ)"),
+    (("cpđd loại ii", "cpdd loai ii", "cấp phối đá dăm loại ii", "cap phoi da dam loai 2"), "m3", 385000.0, 45000.0, 118000.0, True, "Thi công lớp móng cấp phối đá dăm loại II Dmax 37.5 (VNĐ)"),
+    (("gia cố xi măng", "gia co xi mang", "cpđd gc xm"), "m3", 680000.0, 75000.0, 165000.0, True, "Cấp phối đá dăm gia cố xi măng 5% (VNĐ)"),
+    (("gạch block", "gach block", "terrazzo", "tự chèn", "lát vỉa hè"), "m2", 185000.0, 95000.0, 12000.0, True, "Lát gạch Block tự chèn / Terrazzo vỉa hè (VNĐ)"),
+    (("bó vỉa", "bo via"), "m", 215000.0, 95000.0, 25000.0, True, "Lắp đặt bó vỉa bê tông đúc sẵn M300 + bê tông đệm chân (VNĐ)"),
+    (("đào đất bằng máy", "dao dat bang may", "đào nền đường", "đào rãnh"), "m3", 0.0, 18000.0, 48000.0, True, "Đào đất hố móng / rãnh ống bằng máy đào (VNĐ)"),
+    (("đào thủ công", "dao thu cong", "đào bằng tay"), "m3", 0.0, 165000.0, 0.0, False, "Đào đất thủ công khu vực giao cắt công trình ngầm (VNĐ)"),
+    (("đắp đất", "dap dat", "đắp cát", "dap cat", "hoàn trả"), "m3", 180000.0, 35000.0, 58000.0, True, "Đắp đất / cát đầm chặt K95-K98 (VNĐ)"),
+    (("vận chuyển đất thừa", "đổ thải", "do thai", "vận chuyển đất"), "m3", 35000.0, 12000.0, 78000.0, True, "Vận chuyển đất thừa đổ bãi thải bằng ô tô tự đổ (VNĐ)"),
+    (("bê tông lót", "be tong lot", "bt lót", "m100", "m150"), "m3", 1150000.0, 380000.0, 95000.0, True, "Bê tông lót móng / lót cống M100-M150 (VNĐ)"),
+    (("bê tông móng", "bê tông kết cấu", "bê tông m250", "bê tông m300", "btct"), "m3", 1420000.0, 460000.0, 145000.0, True, "Bê tông kết cấu M250-M300 đổ bằng bơm/cần cẩu (VNĐ)"),
+    (("cốt thép", "cot thep", "cb300", "cb400"), "t", 16800000.0, 4600000.0, 650000.0, False, "Gia công lắp dựng cốt thép CB300-V / CB400-V (VNĐ)"),
+    (("ván khuôn", "van khuon", "cốp pha", "cop pha"), "m2", 145000.0, 135000.0, 18000.0, False, "Sản xuất lắp dựng và tháo dỡ ván khuôn (VNĐ)"),
+    (("cống btct", "cong btct", "cống tròn"), "m", 1350000.0, 260000.0, 290000.0, True, "Cung cấp và lắp đặt cống tròn BTCT D600-D1000 (VNĐ)"),
+    (("ống upvc", "ong upvc", "ống hdpe", "ong hdpe"), "m", 285000.0, 85000.0, 28000.0, False, "Cung cấp và lắp đặt ống uPVC / HDPE hạ tầng (VNĐ)"),
+    (("hố ga", "ho ga", "giếng thăm"), "pcs", 8500000.0, 2400000.0, 1100000.0, True, "Lắp đặt hố ga BTCT đúc sẵn D1000 (VNĐ)"),
+    (("nắp hố ga", "nap ho ga", "nắp gang", "song chắn rác"), "pcs", 2450000.0, 320000.0, 80000.0, False, "Nắp hố ga / song chắn rác gang cầu D400 (VNĐ)"),
+    (("vải địa kỹ thuật", "vai dia ky thuat", "art12"), "m2", 26000.0, 6500.0, 1500.0, False, "Trải vải địa kỹ thuật không dệt ART12 (VNĐ)"),
+    (("cừ larsen", "chống vách", "chong vach"), "m2", 95000.0, 65000.0, 115000.0, False, "Chống vách hố đào / ép nhổ cừ thép Larsen (VNĐ)"),
+]
+
 # Built-in Tier-3 reference benchmark rules: (keywords_tuple, canonical_unit, mat_price, lab_price, equip_price, transport_sensitive, label)
 BUILTIN_BENCHMARKS: list[tuple[tuple[str, ...], str, float, float, float, bool, str]] = [
     (("térkő", "terko", "block paving", "pflaster"), "m2", 4800.0, 4200.0, 500.0, True, "Concrete block paving 6-8cm with bedding"),
@@ -60,6 +86,21 @@ BUILTIN_BENCHMARKS: list[tuple[tuple[str, ...], str, float, float, float, bool, 
 ]
 
 TRANSPORT_SENSITIVE_KEYWORDS = (
+    "bê tông",
+    "be tong",
+    "btnc",
+    "cpđd",
+    "cpdd",
+    "đá dăm",
+    "da dam",
+    "cát",
+    "đất đắp",
+    "đổ thải",
+    "vận chuyển",
+    "gạch",
+    "bó vỉa",
+    "cống btct",
+    "nhựa đường",
     "beton",
     "ckt",
     "cbm",
@@ -84,8 +125,98 @@ TRANSPORT_SENSITIVE_KEYWORDS = (
 
 
 def resolve_project_region(location: str) -> str:
-    """Resolve a settlement/city name to a canonical regional pricing zone."""
+    """Resolve a settlement/province/city name to a canonical regional pricing zone (Vietnam & International)."""
     loc = location.lower().strip()
+    # Vietnam Region 1: Miền Bắc
+    if any(
+        k in loc
+        for k in (
+            "hà nội",
+            "ha noi",
+            "hanoi",
+            "hải phòng",
+            "hai phong",
+            "quảng ninh",
+            "quang ninh",
+            "bắc ninh",
+            "bac ninh",
+            "hải dương",
+            "hưng yên",
+            "vĩnh phúc",
+            "thái nguyên",
+            "lào cai",
+            "nam định",
+            "ninh bình",
+            "thanh hóa",
+            "miền bắc",
+            "mien bac",
+        )
+    ):
+        return "Miền Bắc (Hà Nội & ĐBSH)"
+    # Vietnam Region 2: Miền Trung & Tây Nguyên
+    if any(
+        k in loc
+        for k in (
+            "gia lai",
+            "pleiku",
+            "đà nẵng",
+            "da nang",
+            "huế",
+            "hue",
+            "quảng nam",
+            "quảng ngãi",
+            "bình định",
+            "quy nhơn",
+            "phú yên",
+            "khánh hòa",
+            "nha trang",
+            "đắk lắk",
+            "dak lak",
+            "buôn ma thuột",
+            "kon tum",
+            "đắk nông",
+            "lâm đồng",
+            "đà lạt",
+            "nghệ an",
+            "hà tĩnh",
+            "quảng bình",
+            "quảng trị",
+            "tây nguyên",
+            "tay nguyen",
+            "miền trung",
+            "mien trung",
+        )
+    ):
+        return "Miền Trung & Tây Nguyên (Đà Nẵng / Gia Lai)"
+    # Vietnam Region 3: Miền Nam
+    if any(
+        k in loc
+        for k in (
+            "tp.hcm",
+            "tphcm",
+            "hồ chí minh",
+            "ho chi minh",
+            "sài gòn",
+            "sai gon",
+            "bình dương",
+            "đồng nai",
+            "biên hòa",
+            "bà rịa",
+            "vũng tàu",
+            "long an",
+            "tây ninh",
+            "cần thơ",
+            "can tho",
+            "tiền giang",
+            "an giang",
+            "kiên giang",
+            "cà mau",
+            "miền nam",
+            "mien nam",
+        )
+    ):
+        return "Miền Nam (TP.HCM & Đông Nam Bộ)"
+    # International / Hungarian legacy zones
     if any(
         k in loc
         for k in (
@@ -147,7 +278,7 @@ def resolve_project_region(location: str) -> str:
         )
     ):
         return "Bács-Kiskun (Kecskemét térsége)"
-    return "Bács-Kiskun (Kecskemét térsége)"
+    return "Miền Trung & Tây Nguyên (Đà Nẵng / Gia Lai)"
 
 
 def _discover_database_dir(explicit_dir: str | Path | None = None) -> Path | None:
@@ -174,15 +305,68 @@ def _classify_rfq_package(
     "REBAR_AND_STEEL",
 ] | None:
     d = it.description.lower()
-    if any(k in d for k in ("bont", "demol", "geodéz", "nyomáspróba", "tömörségmérés", "fertőtlenít", "víztelenít")):
+    if any(
+        k in d
+        for k in (
+            "phá dỡ",
+            "pha do",
+            "cào bóc",
+            "thí nghiệm",
+            "thử áp",
+            "súc rửa",
+            "bont",
+            "demol",
+            "geodéz",
+            "nyomáspróba",
+            "tömörségmérés",
+            "fertőtlenít",
+            "víztelenít",
+        )
+    ):
         return None
-    if any(k in d for k in ("betonacél", "betonacel", "b500b", "síkháló", "acél szerelvény", "rebar")):
+    if any(
+        k in d
+        for k in (
+            "cốt thép",
+            "cot thep",
+            "thép hình",
+            "lưới thép",
+            "cb300",
+            "cb400",
+            "betonacél",
+            "betonacel",
+            "b500b",
+            "síkháló",
+            "acél szerelvény",
+            "rebar",
+        )
+    ):
         return "REBAR_AND_STEEL"
-    if any(k in d for k in ("ac 11", "ac 16", "ac 22", "sma ", "aszfalt kopó", "aszfalt kötő", "asphalt")):
+    if any(
+        k in d
+        for k in (
+            "bê tông nhựa",
+            "be tong nhua",
+            "btnc",
+            "nhũ tương",
+            "tưới nhựa",
+            "ac 11",
+            "ac 16",
+            "ac 22",
+            "sma ",
+            "aszfalt kopó",
+            "aszfalt kötő",
+            "asphalt",
+        )
+    ):
         return "ASPHALT_MIX"
     if it.canonical_unit == "m3" and any(
         k in d
         for k in (
+            "bê tông",
+            "be tong",
+            "bt lót",
+            "gia cố xi măng",
             "ckt",
             "cbm",
             "beton",
@@ -195,11 +379,42 @@ def _classify_rfq_package(
         )
     ):
         return "READYMIX_AND_CKT"
-    if any(k in d for k in ("térkő", "terko", "szegély", "szegely", "folyóka", "folyoka", "poller", "paving", "curb")):
+    if any(
+        k in d
+        for k in (
+            "gạch block",
+            "terrazzo",
+            "tự chèn",
+            "bó vỉa",
+            "bo via",
+            "tấm đan",
+            "lát vỉa hè",
+            "térkő",
+            "terko",
+            "szegély",
+            "szegely",
+            "folyóka",
+            "folyoka",
+            "poller",
+            "paving",
+            "curb",
+        )
+    ):
         return "PAVING_AND_CURBS"
     if any(
         k in d
         for k in (
+            "cống btct",
+            "cống tròn",
+            "cống hộp",
+            "ống upvc",
+            "ống hdpe",
+            "ống ppr",
+            "hố ga",
+            "nắp hố ga",
+            "nắp gang",
+            "song chắn rác",
+            "băng cảnh báo",
             "kg-pvc",
             "kgb",
             "kgu",
@@ -220,6 +435,8 @@ def _classify_rfq_package(
     if any(
         k in d
         for k in (
+            "bê tông",
+            "be tong",
             "ckt",
             "cbm",
             "alaptest beton",
@@ -240,28 +457,46 @@ def _classify_rfq_package(
         return "READYMIX_AND_CKT"
     if any(
         k in d
-        for k in ("homokos kavics", "fzka", "m63", "m45", "zúzottkő", "zuzottko", "csőzóna ágyazat", "crushed stone", "gravel")
+        for k in (
+            "cấp phối đá dăm",
+            "cpđd",
+            "cpdd",
+            "đá dăm",
+            "đá 1x2",
+            "đá 4x6",
+            "cát san lấp",
+            "cát đệm",
+            "homokos kavics",
+            "fzka",
+            "m63",
+            "m45",
+            "zúzottkő",
+            "zuzottko",
+            "csőzóna ágyazat",
+            "crushed stone",
+            "gravel",
+        )
     ):
         return "AGGREGATES_AND_SAND"
     return None
 
 
 PACKAGE_TITLES: dict[str, str] = {
-    "READYMIX_AND_CKT": "Transzportbeton és CKT-4 útalap (Ready-Mix Concrete & CBM)",
-    "AGGREGATES_AND_SAND": "Zúzottkő (FZKA/M63), Homokos kavics és Ágyazóanyagok (Aggregates & Sand)",
-    "PAVING_AND_CURBS": "Térkő, Betonszegélyek, Folyókák és Utcabútorok (Paving Blocks & Curbs)",
-    "ASPHALT_MIX": "Aszfaltkeverékek és Bitumenemulzió (Asphalt Wearing & Binder Courses)",
-    "UTILITY_PIPES_AND_MANHOLES": "Közműcsövek (KG-PVC/PE100), Előregyártott Aknák és D400 Fedlapok (Utilities)",
-    "REBAR_AND_STEEL": "Betonacél (B500B), Síkháló és Acélszerelvények (Reinforcement Steel)",
+    "READYMIX_AND_CKT": "Bê tông thương phẩm & CPĐD gia cố xi măng (Ready-Mix Concrete & CTB)",
+    "AGGREGATES_AND_SAND": "Cấp phối đá dăm (CPĐD loại I/II), Đá hộc & Cát san lấp (Aggregates & Sand)",
+    "PAVING_AND_CURBS": "Gạch lát vỉa hè (Block/Terrazzo), Bó vỉa & Cấu kiện đúc sẵn (Paving & Curbs)",
+    "ASPHALT_MIX": "Bê tông nhựa nóng (BTNC 12.5 / 19) & Nhũ tương nhựa đường (Asphalt Mix)",
+    "UTILITY_PIPES_AND_MANHOLES": "Cống BTCT, Ống uPVC/HDPE, Hố ga đúc sẵn & Nắp gang D400 (Utilities)",
+    "REBAR_AND_STEEL": "Cốt thép xây dựng (CB300-V/CB400-V), Lưới thép hàn & Thép hình (Rebar & Steel)",
 }
 
 
 def match_prices_and_generate_rfq(
     boq_xlsx_path: str | Path,
-    project_location: str = "Kecskemét",
+    project_location: str = "Gia Lai",
     sheet_names: list[str] | None = None,
     markup_factor: float = 1.0,
-    round_step: float = 0.01,
+    round_step: float = 100.0,
     database_dir: str | Path | None = None,
 ) -> PriceMatchAndRfqReport:
     """
@@ -368,9 +603,15 @@ def match_prices_and_generate_rfq(
                 best_tier = "TIER1_OWN_REGIONAL_DB"
                 conf = min(round(best_db_score, 2), 0.98)
 
-        # Fallback to Built-in Benchmark rules if Tier-1 didn't hit with high confidence
+        # Fallback to Built-in Benchmark rules (VN VND table for Vietnam regions, HUF table for Hungary)
         if best_tier == "UNMATCHED":
-            for kw_tuple, _u, m_p, l_p, e_p, _tr, lbl in BUILTIN_BENCHMARKS:
+            is_vn_region = resolved_reg.startswith("Miền ")
+            active_benchmarks = (
+                BUILTIN_BENCHMARKS_VN + BUILTIN_BENCHMARKS
+                if is_vn_region
+                else BUILTIN_BENCHMARKS + BUILTIN_BENCHMARKS_VN
+            )
+            for kw_tuple, _u, m_p, l_p, e_p, _tr, lbl in active_benchmarks:
                 if any(k in desc_low for k in kw_tuple):
                     best_mat = m_p
                     best_lab = l_p

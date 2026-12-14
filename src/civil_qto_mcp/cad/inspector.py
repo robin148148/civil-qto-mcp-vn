@@ -118,11 +118,44 @@ def _estimate_crs_and_units(
         cy = 0.5 * (bbox.min_y + bbox.max_y)
         max_span = max(bbox.width, bbox.height)
 
+        # Check Vietnam VN-2000 (EPSG:3405 / UTM-TM 3-degree & 6-degree zones) in meters
+        # Vietnam geographic span: Latitude ~8.3N..23.4N -> Northing ~900,000..2,650,000 m
+        # Easting: 3-degree zone FE=500,000m (~350k..750k m); 6-degree zone FE=500,000m (~150k..900k m)
+        is_std_vn2000 = (150_000.0 <= cx <= 900_000.0) and (900_000.0 <= cy <= 2_650_000.0)
+        is_swapped_vn2000 = (900_000.0 <= cx <= 2_650_000.0) and (150_000.0 <= cy <= 900_000.0)
+
         # Check Hungarian EOV (HD72 / EPSG:23700) in meters
         is_std_eov = (400_000.0 <= cx <= 950_000.0) and (40_000.0 <= cy <= 380_000.0)
         is_swapped_eov = (40_000.0 <= cx <= 380_000.0) and (400_000.0 <= cy <= 950_000.0)
 
-        if (is_std_eov or is_swapped_eov) and max_span < 100_000.0:
+        if (is_std_vn2000 or is_swapped_vn2000) and max_span < 250_000.0:
+            detected_crs = "VN_2000"
+            eov_conv = (
+                "VN-2000 CHUẨN CAD (CAD_X = Y trắc địa Easting [150k..900k], CAD_Y = X trắc địa Northing [900k..2650k])"
+                if is_std_vn2000
+                else "VN-2000 ĐẢO TRỤC TRẮC ĐỊA (CAD_X = X trắc địa Northing [900k..2650k], CAD_Y = Y trắc địa Easting [150k..900k])"
+            )
+            inferred_unit = "m"
+            scale_to_m = 1.0
+            confidence = "HIGH"
+            reasons.append(
+                f"Tâm bản vẽ Modelspace ({cx:.1f}, {cy:.1f}) nằm trong phạm vi hệ tọa độ quốc gia Việt Nam VN-2000 (đơn vị mét)."
+            )
+            if median_th is not None:
+                reasons.append(
+                    f"Chiều cao chữ trung vị là {median_th} đơn vị, phù hợp với bản vẽ hạ tầng hệ mét (m)."
+                )
+            if insunits_code not in (0, 6):
+                mismatch_warning = CadHealthWarning(
+                    severity="WARNING",
+                    code="INSUNITS_HEADER_MISMATCH",
+                    message=(
+                        f"Header $INSUNITS của DXF đang đặt là {insunits_code} ({insunits_name}), "
+                        f"nhưng hình học nằm trong hệ tọa độ VN-2000 theo mét (phạm vi={max_span:.1f}m). "
+                        f"Khuyến nghị dùng unit_scale_to_meter=1.0 thay vì đơn vị header."
+                    ),
+                )
+        elif (is_std_eov or is_swapped_eov) and max_span < 100_000.0:
             detected_crs = "HU_EOV_HD72"
             eov_conv = (
                 "STANDARD (CAD_X = EOV_Y Easting [400k..950k], CAD_Y = EOV_X Northing [40k..380k])"

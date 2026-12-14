@@ -28,54 +28,71 @@ from civil_qto_mcp.models.boq_models import (
     SupplierQuoteLineInput,
 )
 
-# Multi-language (HU / DE / EN) commercial fine-print trap detectors
+# Multi-language (VI / HU / DE / EN) commercial fine-print trap detectors
 FINE_PRINT_TRAPS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(
-            r"(lerakod[aá]st\s+nem|daruz[aá]st\s+nem|unloading\s+not\s+included|ohne\s+entladung)",
+            r"(ch[uư]a\s+(?:bao\s+)?g[oồ]m\s+(?:thu[eế]\s+)?(?:vat|gtgt)|kh[oô]ng\s+bao\s+g[oồ]m\s+(?:vat|gtgt)|excl\.?\s*vat)",
             re.IGNORECASE,
         ),
-        "UNLOADING_EXCLUDED: Quote excludes site unloading/crane costs (helyszíni lerakodást/daruzást nem tartalmaz).",
+        "VAT_EXCLUDED: Báo giá chưa bao gồm thuế GTGT (VAT 8%/10%) — cần quy đổi cùng mặt bằng thuế khi so sánh.",
     ),
     (
         re.compile(
-            r"(el[oő]re\s+utal[aá]s|100\s*%\s*el[oő]leg|advance\s+payment|prepayment|vorkasse)",
+            r"(gi[aá]\s+t[aạ]i\s+(?:kho|x[uư][oở]ng|nh[aà]\s*m[aá]y)|ch[uư]a\s+(?:bao\s+)?g[oồ]m\s+(?:v[aậ]n\s+chuy[eể]n|c[aẩ]u|h[aạ]\s+h[aà]ng)|kh[oô]ng\s+(?:bao\s+)?g[oồ]m\s+(?:c[aẩ]u|h[aạ]\s+h[aà]ng)|lerakod[aá]st\s+nem|daruz[aá]st\s+nem|unloading\s+not\s+included|ohne\s+entladung)",
             re.IGNORECASE,
         ),
-        "ADVANCE_PAYMENT_REQUIRED: Supplier requires advance payment / prepayment (előre utalás / előleg).",
+        "UNLOADING_EXCLUDED: Báo giá tại kho / chưa bao gồm chi phí vận chuyển hoặc cẩu hạ hàng tại công trường.",
     ),
     (
         re.compile(
-            r"(bontott\s+raklap|sz[aá]lkad[ií]j|komissi[oó]|broken\s+pallet|picking\s+fee)",
+            r"(thanh\s+to[aá]n\s+100\s*%\s+tr[uư][oớ]c|t[aạ]m\s+[uứ]ng\s+(?:50|70|100)\s*%|tr[aả]\s+tr[uư][oớ]c\s+khi\s+giao|el[oő]re\s+utal[aá]s|100\s*%\s*el[oő]leg|advance\s+payment|prepayment|vorkasse)",
             re.IGNORECASE,
         ),
-        "BROKEN_PALLET_SURCHARGE: Surcharge applies for non-full pallets (bontott raklap / szálkadíj).",
+        "ADVANCE_PAYMENT_REQUIRED: Nhà cung cấp yêu cầu tạm ứng / thanh toán trước khi giao hàng.",
     ),
     (
         re.compile(
-            r"(raklap\s*haszn[aá]lati|kop[aá]si\s+d[ií]j|csomagol[aá]si\s+d[ií]j|pallet\s+usage|palettengeb[uü]hr)",
+            r"(ki[eệ]n\s+l[eẻ]|pallet\s+l[eẻ]|ph[ií]\s+t[aá]ch\s+ki[eệ]n|bontott\s+raklap|sz[aá]lkad[ií]j|komissi[oó]|broken\s+pallet|picking\s+fee)",
             re.IGNORECASE,
         ),
-        "PALLET_USAGE_FEE: Non-refundable pallet usage/packaging fee mentioned in terms (raklaphasználati / csomagolási díj).",
+        "BROKEN_PALLET_SURCHARGE: Phát sinh phụ phí tách kiện / pallet lẻ.",
     ),
     (
         re.compile(
-            r"(napi\s+[aá]r|[aá]rv[aá]ltoztat[aá]s\s+jog[aá]t|subject\s+to\s+change|freibleibend)",
+            r"(c[oọ]c\s+pallet|ph[ií]\s+pallet|ph[ií]\s+bao\s+b[iì]|kh[oô]ng\s+ho[aà]n\s+l[aạ]i\s+pallet|raklap\s*haszn[aá]lati|kop[aá]si\s+d[ií]j|csomagol[aá]si\s+d[ií]j|pallet\s+usage|palettengeb[uü]hr)",
             re.IGNORECASE,
         ),
-        "UNFIXED_PRICING: Prices are not locked / subject to change without notice (árváltoztatás joga fenntartva).",
+        "PALLET_USAGE_FEE: Có phụ phí cọc pallet / hao mòn pallet hoặc bao bì không hoàn lại.",
     ),
     (
         re.compile(
-            r"([aá]ll[aá]sid[oő]|demurrage|waiting\s+time|wartezeit)",
+            r"(gi[aá]\s+c[oó]\s+th[eể]\s+thay\s+đ[oổ]i|theo\s+gi[aá]\s+th[iị]\s+tr[uư][oờ]ng\s+t[aạ]i\s+th[oờ]i\s+đi[eể]m|napi\s+[aá]r|[aá]rv[aá]ltoztat[aá]s\s+jog[aá]t|subject\s+to\s+change|freibleibend)",
             re.IGNORECASE,
         ),
-        "DEMURRAGE_PENALTY: Strict truck waiting-time / demurrage charges apply (állásidő felár).",
+        "UNFIXED_PRICING: Đơn giá không cố định, nhà cung cấp bảo lưu quyền điều chỉnh giá tại thời điểm giao hàng.",
+    ),
+    (
+        re.compile(
+            r"(ph[ií]\s+neo\s+xe|ph[ií]\s+ch[oờ]\s+xe|l[uư]u\s+ca\s+xe|[aá]ll[aá]sid[oő]|demurrage|waiting\s+time|wartezeit)",
+            re.IGNORECASE,
+        ),
+        "DEMURRAGE_PENALTY: Áp dụng phụ phí neo xe / chờ hạ hàng tại công trường.",
     ),
 ]
 
-# Manufacturer-specific product brand synonym groups (KK Kavics Beton, Leier, Frühwald, SzeBeton, Pureco, HYDROTEC)
+# Manufacturer-specific product brand synonym groups (VN + EU)
 MANUFACTURER_SYNONYM_GROUPS: list[tuple[str, ...]] = [
+    ("gạch block", "gạch tự chèn", "terrazzo", "con sâu", "lục giác", "ziczac"),
+    ("bó vỉa", "bo via", "23x26", "18x22", "15x30", "15x25"),
+    ("cống btct", "cống ly tâm", "cống rung ép", "cống tròn"),
+    ("ống upvc", "tiền phong", "bình minh", "hoa sen", "đệ nhất"),
+    ("ống hdpe", "hdpe gân xoắn", "pe100", "pn10", "pn16"),
+    ("nắp hố ga", "nắp gang cầu", "song chắn rác", "d400", "c250"),
+    ("btnc 12.5", "bê tông nhựa chặt 12.5", "btn c12.5"),
+    ("btnc 19", "bê tông nhựa chặt 19", "btn c19"),
+    ("cpđd loại i", "cấp phối đá dăm loại 1", "dmax 25"),
+    ("cpđd loại ii", "cấp phối đá dăm loại 2", "dmax 37.5"),
     ("hullám", "8 cm", "solido", "rotterdam", "behaton", "hullámtérkő"),
     ("6 cm", "piazza", "london", "classic"),
     ("zökkenőmentes", "20x20x8", "20×20×8", "antracit", "nizza", "taverna"),
@@ -106,20 +123,23 @@ def _estimate_unit_weight_and_pallet_capacity(
     per_pallet = item.units_per_pallet
 
     if weight_kg is None:
-        if "térkő" in desc or "paving" in desc or "pflaster" in desc:
+        if any(k in desc for k in ("gạch block", "terrazzo", "tự chèn", "térkő", "paving", "pflaster")):
             if "10" in desc:
                 weight_kg = 225.0
-            elif "6" in desc:
+            elif "6" in desc or "terrazzo" in desc:
                 weight_kg = 135.0
             else:
                 weight_kg = 180.0  # Default 8 cm paving block
-        elif "kiemelt" in desc or "útszegély" in desc or "k-szegély" in desc or "15x30" in desc or "20x25" in desc:
+        elif any(
+            k in desc
+            for k in ("bó vỉa", "bo via", "23x26", "kiemelt", "útszegély", "k-szegély", "15x30", "20x25")
+        ):
             weight_kg = 110.0
-        elif "kerti szegély" in desc or "süllyesztett" in desc or "10x25" in desc or "5x20" in desc:
-            weight_kg = 45.0
-        elif "folyóka" in desc or "mederlap" in desc:
+        elif any(k in desc for k in ("18x22", "kerti szegély", "süllyesztett", "10x25", "5x20")):
+            weight_kg = 55.0
+        elif "folyóka" in desc or "mederlap" in desc or "tấm đan" in desc:
             weight_kg = 75.0
-        elif unit in ("t", "tonna", "tonne"):
+        elif unit in ("t", "tấn", "tan", "tonna", "tonne"):
             weight_kg = 1000.0
         elif unit in ("m3", "m³"):
             weight_kg = 1800.0
@@ -265,13 +285,21 @@ def _parse_quote_file_if_needed(
         if not valid_fees:
             continue
         fee_val = valid_fees[-1]
-        if quote.freight_rate == 0.0 and any(k in r_low for k in ("fuvardíj", "szállítási díj", "nyerges fuvar")):
+        if quote.freight_rate == 0.0 and any(
+            k in r_low for k in ("cước vận chuyển", "phí vận chuyển", "vận chuyển", "fuvardíj", "szállítási díj", "nyerges fuvar")
+        ):
             quote.freight_rate = fee_val
-            quote.freight_mode = "PER_TRUCKLOAD" if any(k in r_low for k in ("forduló", "kamion", "nyerges", "24t")) else "LUMP_SUM"
-        elif quote.unloading_fee_per_pallet == 0.0 and any(k in r_low for k in ("önrakodós", "daruzás", "lerakodási díj")):
+            quote.freight_mode = (
+                "PER_TRUCKLOAD"
+                if any(k in r_low for k in ("chuyến", "xe", "forduló", "kamion", "nyerges", "24t"))
+                else "LUMP_SUM"
+            )
+        elif quote.unloading_fee_per_pallet == 0.0 and any(
+            k in r_low for k in ("phí cẩu", "cẩu hạ", "hạ hàng", "önrakodós", "daruzás", "lerakodási díj")
+        ):
             quote.unloading_fee_per_pallet = fee_val
         elif quote.non_refundable_pallet_fee_per_pallet == 0.0 and any(
-            k in r_low for k in ("raklaphasználati", "kopási díj", "csomagolási díj")
+            k in r_low for k in ("cọc pallet", "phí pallet", "raklaphasználati", "kopási díj", "csomagolási díj")
         ):
             quote.non_refundable_pallet_fee_per_pallet = fee_val
 
@@ -296,13 +324,17 @@ def _write_bid_tab_excel(
     supplier_summaries: list[SupplierPackageSummary],
     item_comparisons: list[BidTabItemComparisonRow],
     best_single_supplier: str | None,
+    locale: Literal["vi", "en", "hu"] = "vi",
 ) -> None:
-    """Generate a formatted, color-coded Excel Bid Tabulation (Ártükör.xlsx)."""
+    """Generate a formatted, color-coded Excel Bid Tabulation (Bang_So_Sanh_Bao_Gia.xlsx / Ártükör.xlsx)."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb = openpyxl.Workbook()
     ws = wb.active
     assert ws is not None
-    ws.title = "Ártükör (Bid Tab)"
+    is_vi = locale == "vi"
+    is_en = locale == "en"
+    ws.title = "So_Sanh_Bao_Gia" if is_vi else ("Bid_Tabulation" if is_en else "Ártükör (Bid Tab)")
+    money_fmt = "#,##0" if currency.upper() == "VND" else "#,##0.00"
 
     header_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
     subhdr_fill = PatternFill(start_color="334155", end_color="334155", fill_type="solid")
@@ -319,17 +351,35 @@ def _write_bid_tab_excel(
     grid_border = Border(left=thin_side, right=thin_side, top=thin_side, bottom=thin_side)
 
     # Title banner
-    ws["A1"] = f"BESZÁLLÍTÓI ÁRTÜKÖR (BID TABULATION) – {package_name}"
+    if is_vi:
+        ws["A1"] = f"BẢNG SO SÁNH BÁO GIÁ NHÀ CUNG CẤP (CHÀO GIÁ CẠNH TRANH) – {package_name}"
+        ws["A2"] = (
+            f"Đơn vị tiền tệ: {currency} | Số hạng mục: {len(target_items)} | "
+            f"Số nhà cung cấp so sánh: {len(supplier_summaries)} | "
+            f"Nhà cung cấp đề xuất (trọn gói tối ưu): {best_single_supplier or 'Chưa xác định'}"
+        )
+        base_headers = ["Mã hiệu", "Nội dung vật tư / Quy cách kỹ thuật", "ĐVT", "Khối lượng"]
+    elif is_en:
+        ws["A1"] = f"SUPPLIER BID TABULATION (TRUE LANDED COST) – {package_name}"
+        ws["A2"] = (
+            f"Currency: {currency} | Items: {len(target_items)} | "
+            f"Suppliers: {len(supplier_summaries)} | "
+            f"Recommended Package Winner: {best_single_supplier or 'N/A'}"
+        )
+        base_headers = ["Item ID", "Description / Technical Spec", "Unit", "Quantity"]
+    else:
+        ws["A1"] = f"BESZÁLLÍTÓI ÁRTÜKÖR (BID TABULATION) – {package_name}"
+        ws["A2"] = (
+            f"Pénznem: {currency} | Tételek száma: {len(target_items)} | "
+            f"Versenyeztetett ajánlatok: {len(supplier_summaries)} | "
+            f"Ajánlott csomag-nyertes: {best_single_supplier or 'N/A'}"
+        )
+        base_headers = ["Tétel ID", "Megnevezés / Műszaki tartalom", "Me.", "Mennyiség"]
+
     ws["A1"].font = Font(name="Calibri", size=14, bold=True, color="0F172A")
-    ws["A2"] = (
-        f"Pénznem: {currency} | Tételek száma: {len(target_items)} | "
-        f"Versenyeztetett ajánlatok: {len(supplier_summaries)} | "
-        f"Ajánlott csomag-nyertes: {best_single_supplier or 'N/A'}"
-    )
     ws["A2"].font = Font(name="Calibri", size=10, italic=True, color="475569")
 
     # Table headers (Rows 4 & 5)
-    base_headers = ["Tétel ID", "Megnevezés / Műszaki tartalom", "Me.", "Mennyiség"]
     for col_idx, text in enumerate(base_headers, start=1):
         ws.merge_cells(start_row=4, start_column=col_idx, end_row=5, end_column=col_idx)
         c = ws.cell(row=4, column=col_idx, value=text)
@@ -340,16 +390,30 @@ def _write_bid_tab_excel(
     for s_idx, sup in enumerate(supplier_summaries):
         start_col = 5 + s_idx * 3
         ws.merge_cells(start_row=4, start_column=start_col, end_row=4, end_column=start_col + 2)
-        top_cell = ws.cell(row=4, column=start_col, value=f"{sup.supplier_name} ({sup.quote_reference or 'Ajánlat'})")
+        ref_fallback = "Báo giá" if is_vi else ("Quote" if is_en else "Ajánlat")
+        top_cell = ws.cell(row=4, column=start_col, value=f"{sup.supplier_name} ({sup.quote_reference or ref_fallback})")
         top_cell.fill = header_fill
         top_cell.font = white_bold
         top_cell.alignment = Alignment(horizontal="center", vertical="center")
 
-        sub_labels = [
-            f"Ajánlati ár ({currency})",
-            f"Lerakott fajlagos ár ({currency})",
-            f"Lerakott összesen ({currency})",
-        ]
+        if is_vi:
+            sub_labels = [
+                f"Đơn giá chào ({currency})",
+                f"Đơn giá về chân công trình ({currency})",
+                f"Thành tiền về công trình ({currency})",
+            ]
+        elif is_en:
+            sub_labels = [
+                f"Quoted Unit ({currency})",
+                f"Landed Unit ({currency})",
+                f"Landed Total ({currency})",
+            ]
+        else:
+            sub_labels = [
+                f"Ajánlati ár ({currency})",
+                f"Lerakott fajlagos ár ({currency})",
+                f"Lerakott összesen ({currency})",
+            ]
         for offset, lbl in enumerate(sub_labels):
             sc = ws.cell(row=5, column=start_col + offset, value=lbl)
             sc.fill = subhdr_fill
@@ -379,7 +443,7 @@ def _write_bid_tab_excel(
             for cell in (c_q, c_l, c_t):
                 cell.border = grid_border
                 if isinstance(cell.value, (int, float)):
-                    cell.number_format = "#,##0.00"
+                    cell.number_format = money_fmt
                     cell.font = regular_font
 
             if sname == comp.lowest_landed_supplier and l_price is not None:
@@ -395,20 +459,48 @@ def _write_bid_tab_excel(
 
     # Summary block
     curr_row += 1
-    summary_rows_spec = [
-        ("Telephelyi anyagár részösszeg (Ex-Works)", lambda s: s.ex_works_subtotal),
-        ("Engedmény összege (-)", lambda s: -s.discount_amount),
-        ("Nettó anyagár engedmény után", lambda s: s.net_material_subtotal),
-        ("Fuvardíj összesen (Fuvar / Fordulók)", lambda s: s.freight_cost_total),
-        ("Önrakodós daruzás / Lerakodás díja", lambda s: s.unloading_cost_total),
-        ("Raklaphasználati / Csomagolási díj", lambda s: s.pallet_and_packaging_cost_total),
-        ("HELYSZÍNRE LERAKOTT CSOMAGÁR ÖSSZESEN", lambda s: s.total_landed_package_cost),
-        ("Fizetési feltétel", lambda s: s.payment_terms or "-"),
-        ("Apróbetűs figyelmeztetések", lambda s: "; ".join(s.fine_print_warnings) if s.fine_print_warnings else "Nincs"),
-    ]
+    if is_vi:
+        none_txt = "Không có"
+        summary_rows_spec = [
+            ("Tổng tiền hàng tại kho / nhà máy (Ex-Works)", lambda s: s.ex_works_subtotal),
+            ("Chiết khấu thương mại (-)", lambda s: -s.discount_amount),
+            ("Tổng tiền hàng sau chiết khấu", lambda s: s.net_material_subtotal),
+            ("Tổng chi phí vận chuyển đến công trình", lambda s: s.freight_cost_total),
+            ("Chi phí cẩu hạ / bốc xếp tại công trình", lambda s: s.unloading_cost_total),
+            ("Phí pallet / bao bì không hoàn lại", lambda s: s.pallet_and_packaging_cost_total),
+            ("TỔNG GIÁ TRỊ GÓI HÀNG VỀ CHÂN CÔNG TRÌNH", lambda s: s.total_landed_package_cost),
+            ("Điều kiện thanh toán", lambda s: s.payment_terms or "-"),
+            ("Cảnh báo điều khoản thương mại / Bẫy báo giá", lambda s: "; ".join(s.fine_print_warnings) if s.fine_print_warnings else none_txt),
+        ]
+    elif is_en:
+        none_txt = "None"
+        summary_rows_spec = [
+            ("Ex-Works Material Subtotal", lambda s: s.ex_works_subtotal),
+            ("Discount (-)", lambda s: -s.discount_amount),
+            ("Net Material Subtotal", lambda s: s.net_material_subtotal),
+            ("Freight Total", lambda s: s.freight_cost_total),
+            ("Crane Unloading Total", lambda s: s.unloading_cost_total),
+            ("Non-Refundable Pallet / Packaging Fees", lambda s: s.pallet_and_packaging_cost_total),
+            ("TOTAL LANDED PACKAGE COST", lambda s: s.total_landed_package_cost),
+            ("Payment Terms", lambda s: s.payment_terms or "-"),
+            ("Commercial Fine-Print Warnings", lambda s: "; ".join(s.fine_print_warnings) if s.fine_print_warnings else none_txt),
+        ]
+    else:
+        none_txt = "Nincs"
+        summary_rows_spec = [
+            ("Telephelyi anyagár részösszeg (Ex-Works)", lambda s: s.ex_works_subtotal),
+            ("Engedmény összege (-)", lambda s: -s.discount_amount),
+            ("Nettó anyagár engedmény után", lambda s: s.net_material_subtotal),
+            ("Fuvardíj összesen (Fuvar / Fordulók)", lambda s: s.freight_cost_total),
+            ("Önrakodós daruzás / Lerakodás díja", lambda s: s.unloading_cost_total),
+            ("Raklaphasználati / Csomagolási díj", lambda s: s.pallet_and_packaging_cost_total),
+            ("HELYSZÍNRE LERAKOTT CSOMAGÁR ÖSSZESEN", lambda s: s.total_landed_package_cost),
+            ("Fizetési feltétel", lambda s: s.payment_terms or "-"),
+            ("Apróbetűs figyelmeztetések", lambda s: "; ".join(s.fine_print_warnings) if s.fine_print_warnings else none_txt),
+        ]
 
     for label, getter in summary_rows_spec:
-        is_grand = "CSOMAGÁR ÖSSZESEN" in label
+        is_grand = any(k in label for k in ("CHÂN CÔNG TRÌNH", "TOTAL LANDED", "CSOMAGÁR ÖSSZESEN"))
         ws.cell(row=curr_row, column=2, value=label).font = dark_bold if is_grand else regular_font
         ws.cell(row=curr_row, column=2).fill = summary_fill
 
@@ -419,24 +511,25 @@ def _write_bid_tab_excel(
             target_cell.fill = summary_fill
             target_cell.border = grid_border
             if isinstance(val, (int, float)):
-                target_cell.number_format = "#,##0.00"
+                target_cell.number_format = money_fmt
                 target_cell.font = dark_bold if is_grand else regular_font
                 if is_grand and sup.supplier_name == best_single_supplier:
                     target_cell.fill = winner_fill
                     target_cell.font = winner_font
             else:
-                target_cell.font = warn_font if "figyelmeztetés" in label.lower() and val != "Nincs" else regular_font
+                is_warn_row = any(k in label.lower() for k in ("cảnh báo", "warning", "figyelmeztetés"))
+                target_cell.font = warn_font if is_warn_row and val != none_txt else regular_font
 
         curr_row += 1
 
     # Auto-adjust column widths
     ws.column_dimensions["A"].width = 14
-    ws.column_dimensions["B"].width = 44
+    ws.column_dimensions["B"].width = 46
     ws.column_dimensions["C"].width = 8
     ws.column_dimensions["D"].width = 14
     total_cols = 4 + len(supplier_summaries) * 3
     for col_idx in range(5, total_cols + 1):
-        ws.column_dimensions[get_column_letter(col_idx)].width = 18
+        ws.column_dimensions[get_column_letter(col_idx)].width = 20
 
     wb.save(output_path)
     wb.close()
@@ -445,12 +538,13 @@ def _write_bid_tab_excel(
 def compare_supplier_quotes_and_build_bid_tab(
     target_items: list[BidTabTargetItemInput | dict],
     supplier_quotes: list[SupplierQuoteInput | dict],
-    package_name: str = "Térburkolat és Szegély Beszerzési Csomag",
-    currency: str = "HUF",
+    package_name: str = "Gói vật tư Hạ tầng & Vật liệu Xây dựng",
+    currency: str = "VND",
     output_xlsx_path: str | Path | None = None,
     contractor_markup_factor: float = 1.0,
-    round_step: float = 10.0,
+    round_step: float = 100.0,
     award_strategy: Literal["BEST_SINGLE_SUPPLIER", "CHERRY_PICK_LOWEST"] = "BEST_SINGLE_SUPPLIER",
+    locale: Literal["vi", "en", "hu"] = "vi",
 ) -> SupplierBidTabulationReport:
     """
     Compare multiple supplier quotes (.xlsx, .pdf, or structured lines) against required target items,
@@ -678,7 +772,11 @@ def compare_supplier_quotes_and_build_bid_tab(
                         sheet_name=item.boq_sheet_name,
                         row_number=item.boq_row_number,
                         material_unit_price=round(final_price, 2),
-                        note=f"Ártükör nyertes ({chosen_sup}): lerakott ár {l_prices[chosen_sup]:,.0f} {currency}/{item.unit}",
+                        justification_comment=(
+                            f"NCC đề xuất ({chosen_sup}): đơn giá về công trình {l_prices[chosen_sup]:,.0f} {currency}/{item.unit}"
+                            if locale == "vi"
+                            else f"Ártükör nyertes ({chosen_sup}): lerakott ár {l_prices[chosen_sup]:,.0f} {currency}/{item.unit}"
+                        ),
                     )
                 )
 
@@ -693,6 +791,7 @@ def compare_supplier_quotes_and_build_bid_tab(
             supplier_summaries=supplier_summaries,
             item_comparisons=item_comparisons,
             best_single_supplier=best_single,
+            locale=locale,
         )
         saved_xlsx_str = str(out_p.resolve())
 

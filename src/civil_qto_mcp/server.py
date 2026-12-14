@@ -581,14 +581,14 @@ def optimize_precast_manhole_elements(
         ),
     ] = "ASPHALT_OR_ROAD",
     catalog_profile: Annotated[
-        Literal["DIN_EN_1917_STD", "ASTM_C478_US", "SZEBETON_T2_HU"],
+        Literal["VN_TCVN_10333_PRECAST", "DIN_EN_1917_STD", "ASTM_C478_US", "SZEBETON_T2_HU"],
         Field(
             description=(
-                "Precast element catalog: 'DIN_EN_1917_STD' (European EN 1917 / DIN 4034), "
-                "'ASTM_C478_US' (North American ASTM C478), or 'SZEBETON_T2_HU' (Hungarian SzeBeton T2)."
+                "Danh mục cấu kiện hố ga đúc sẵn: 'VN_TCVN_10333_PRECAST' (chuẩn Việt Nam TCVN 10333:2014 - mặc định), "
+                "'DIN_EN_1917_STD' (Châu Âu EN 1917 / DIN 4034), 'ASTM_C478_US' (Mỹ ASTM C478), hoặc 'SZEBETON_T2_HU'."
             )
         ),
-    ] = "SZEBETON_T2_HU",
+    ] = "VN_TCVN_10333_PRECAST",
     cover_frame_height_cm: Annotated[
         float,
         Field(
@@ -664,13 +664,22 @@ def calculate_pavement_layer_quantities(
     ] = 0.0,
     preset_name: Annotated[
         Literal[
-            "LIDL_BBS_PARKING_PAVING", "HEAVY_INDUSTRIAL_PAVING", "URBAN_ASPHALT_ROAD"
+            "VN_URBAN_ASPHALT_ROAD",
+            "VN_HEAVY_ROAD_CTB",
+            "VN_SIDEWALK_TERRAZZO_BLOCK",
+            "LIDL_BBS_PARKING_PAVING",
+            "HEAVY_INDUSTRIAL_PAVING",
+            "URBAN_ASPHALT_ROAD",
         ]
         | None,
         Field(
-            description="Standard pavement structure preset (used when `custom_layers` is not provided)."
+            description=(
+                "Bộ kết cấu áo đường mẫu (dùng khi không truyền `custom_layers`). "
+                "Mặc định chuẩn Việt Nam: 'VN_URBAN_ASPHALT_ROAD' (BTNC 12.5 + BTNC 19 + CPĐD loại I/II), "
+                "'VN_HEAVY_ROAD_CTB' (có CPĐD gia cố xi măng), 'VN_SIDEWALK_TERRAZZO_BLOCK' (vỉa hè gạch Block/Terrazzo)."
+            )
         ),
-    ] = "LIDL_BBS_PARKING_PAVING",
+    ] = "VN_URBAN_ASPHALT_ROAD",
     custom_layers: Annotated[
         list[PavementLayerInput] | None,
         Field(
@@ -892,9 +901,9 @@ def export_qto_visual_overlay(
         Field(description="Optional directory for the generated .html and .svg files."),
     ] = None,
     locale: Annotated[
-        Literal["en", "de", "hu"],
-        Field(description="UI language for the generated HTML and SVG report ('en', 'de', or 'hu')."),
-    ] = "en",
+        Literal["vi", "en", "de", "hu"],
+        Field(description="Ngôn ngữ hiển thị báo cáo HTML và SVG ('vi' - mặc định, 'en', 'de', hoặc 'hu')."),
+    ] = "vi",
 ) -> VisualOverlayReport:
     """
     [v0.3 Tool 12] Export an interactive HTML and SVG visual verification map showing all measured
@@ -941,18 +950,18 @@ def audit_technological_completeness(
         Field(description="Optional C12/15 concrete encasement volume (m3) for shallow pipes (<1.0m cover)."),
     ] = None,
     project_profile: Annotated[
-        Literal["STANDARD", "LIDL_BBS", "GENERAL_CONTRACTOR_TENDER"],
+        Literal["VN_TCVN_TT12", "STANDARD", "LIDL_BBS", "GENERAL_CONTRACTOR_TENDER"],
         Field(
             description=(
-                "Client/project specification profile ('STANDARD', 'LIDL_BBS' for Lidl Building Book "
-                "Specification rules, or 'GENERAL_CONTRACTOR_TENDER')."
+                "Hồ sơ tiêu chuẩn kiểm toán: 'VN_TCVN_TT12' (chuẩn Việt Nam TCVN & Thông tư 12/2021/TT-BXD - mặc định), "
+                "'STANDARD', 'LIDL_BBS', hoặc 'GENERAL_CONTRACTOR_TENDER'."
             )
         ),
-    ] = "STANDARD",
+    ] = "VN_TCVN_TT12",
     locale: Annotated[
-        Literal["en", "de", "hu"],
-        Field(description="Language for generated supplemental item descriptions ('en', 'de', or 'hu')."),
-    ] = "hu",
+        Literal["vi", "en", "de", "hu"],
+        Field(description="Ngôn ngữ sinh mô tả hạng mục phát sinh & câu hỏi làm rõ HSDT ('vi' - mặc định, 'en', 'de', 'hu')."),
+    ] = "vi",
 ) -> TechnologicalCompletenessReport:
     """
     [v0.4 Tool 13] Audit a BoQ workbook against 6 civil engineering technological completeness chains
@@ -1056,20 +1065,20 @@ def match_prices_and_generate_rfq(
     ],
     project_location: Annotated[
         str,
-        Field(description="Project city/settlement for regional price routing (e.g., 'Foktő', 'Kecskemét', 'Vecsés', 'Tótkomlós')."),
-    ] = "Kecskemét",
+        Field(description="Tỉnh/thành phố thực hiện dự án để định tuyến vùng đơn giá (VD: 'Gia Lai', 'Hà Nội', 'Đà Nẵng', 'TP.HCM')."),
+    ] = "Gia Lai",
     sheet_names: Annotated[
         list[str] | None,
-        Field(description="Optional list of visible worksheet names to price."),
+        Field(description="Danh sách tên sheet dự toán cần áp giá (tùy chọn)."),
     ] = None,
     markup_factor: Annotated[
         float,
-        Field(description="Global multiplier applied to matched unit prices (e.g., 1.0 for base, 1.20 for +20% markup).", gt=0.0),
+        Field(description="Hệ số điều chỉnh đơn giá toàn bảng (VD: 1.0 giữ nguyên, 1.15 tăng 15%).", gt=0.0),
     ] = 1.0,
     round_step: Annotated[
         float,
-        Field(description="Rounding step for unit prices (0.01 default for EUR/USD; pass 10.0 for HUF).", ge=0.0),
-    ] = 0.01,
+        Field(description="Bước làm tròn đơn giá (mặc định 100.0 cho VNĐ; truyền 0.01 cho EUR/USD).", ge=0.0),
+    ] = 100.0,
     database_dir: Annotated[
         str | None,
         Field(description="Optional directory containing `sajat_egysegar_torzs.json` and `partner_es_alvallalkozo_torzs.json`."),
@@ -1234,9 +1243,9 @@ def compare_drawing_and_boq_revisions(
         Field(description="Optional list of visible BoQ worksheet names to compare."),
     ] = None,
     locale: Annotated[
-        Literal["en", "de", "hu"],
-        Field(description="Language for generated variation order notes ('en', 'de', or 'hu')."),
-    ] = "hu",
+        Literal["vi", "en", "de", "hu"],
+        Field(description="Ngôn ngữ ghi chú phát sinh điều chỉnh ('vi' - mặc định, 'en', 'de', 'hu')."),
+    ] = "vi",
 ) -> RevisionComparisonReport:
     """
     [v0.5 Tool 17] Compare Old vs. New (or Design vs. As-Built) CAD drawings and/or BoQ Excel workbooks,
@@ -1298,9 +1307,14 @@ def calculate_trench_earthwork_and_bedding(
         Field(description="CAD drawing unit scale to meters when `dxf_path` is used (default 1.0).", gt=0.0),
     ] = 1.0,
     standard_profile: Annotated[
-        Literal["EN_1610_DIN_4124", "HU_MSZ_EN_1610_TERC"],
-        Field(description="Trench geometry and depth-banding standard ('EN_1610_DIN_4124' or 'HU_MSZ_EN_1610_TERC')."),
-    ] = "HU_MSZ_EN_1610_TERC",
+        Literal["VN_TCVN_4447_TT12", "EN_1610_DIN_4124", "HU_MSZ_EN_1610_TERC"],
+        Field(
+            description=(
+                "Bộ tiêu chuẩn hình học & phân cấp chiều sâu đào rãnh: 'VN_TCVN_4447_TT12' "
+                "(TCVN 4447:2012 / TCVN 7957:2023 / ĐM TT12/2021 - mặc định), 'EN_1610_DIN_4124', hoặc 'HU_MSZ_EN_1610_TERC'."
+            )
+        ),
+    ] = "VN_TCVN_4447_TT12",
     shoring_depth_threshold_m: Annotated[
         float,
         Field(description="Trench depth threshold in meters above which two-sided shoring is calculated (default 1.25m).", ge=0.0),
@@ -1375,40 +1389,42 @@ def compare_supplier_quotes_and_build_bid_tab(
     ],
     package_name: Annotated[
         str,
-        Field(description="Procurement package name displayed on the Bid Tabulation header."),
-    ] = "Térburkolat és Szegély Beszerzési Csomag",
+        Field(description="Tên gói vật tư hiển thị trên tiêu đề Bảng so sánh báo giá."),
+    ] = "Gói vật tư Hạ tầng & Vật liệu Xây dựng",
     currency: Annotated[
         str,
-        Field(description="Currency code (e.g., 'HUF', 'EUR', 'USD')."),
-    ] = "HUF",
+        Field(description="Mã tiền tệ (mặc định 'VND'; hỗ trợ 'USD', 'EUR', 'HUF')."),
+    ] = "VND",
     output_xlsx_path: Annotated[
         str | None,
-        Field(description="Optional path where the formatted Excel Bid Tabulation (`Ártükör.xlsx`) will be saved."),
+        Field(description="Đường dẫn lưu file Excel Bảng so sánh báo giá (`Bang_So_Sanh_Bao_Gia.xlsx`)."),
     ] = None,
     contractor_markup_factor: Annotated[
         float,
-        Field(description="Multiplier applied to winning landed unit prices when generating `recommended_boq_pricings` (default 1.0).", gt=0.0),
+        Field(description="Hệ số nhân bổ sung lên đơn giá trúng thầu khi tạo `recommended_boq_pricings` (mặc định 1.0).", gt=0.0),
     ] = 1.0,
     round_step: Annotated[
         float,
-        Field(description="Rounding step for `recommended_boq_pricings` (default 10.0 for HUF; 0.01 for EUR).", ge=0.0),
-    ] = 10.0,
+        Field(description="Bước làm tròn đơn giá (mặc định 100.0 cho VNĐ; 0.01 cho EUR/USD).", ge=0.0),
+    ] = 100.0,
     award_strategy: Annotated[
         Literal["BEST_SINGLE_SUPPLIER", "CHERRY_PICK_LOWEST"],
         Field(
             description=(
-                "Whether `recommended_boq_pricings` should use prices from `BEST_SINGLE_SUPPLIER` "
-                "(one package order) or `CHERRY_PICK_LOWEST` (lowest landed supplier per item)."
+                "Chiến lược chọn đơn giá: 'BEST_SINGLE_SUPPLIER' (chọn 1 NCC tối ưu trọn gói) "
+                "hoặc 'CHERRY_PICK_LOWEST' (tách từng hạng mục theo giá thấp nhất)."
             )
         ),
     ] = "BEST_SINGLE_SUPPLIER",
+    locale: Annotated[
+        Literal["vi", "en", "hu"],
+        Field(description="Ngôn ngữ xuất file Excel so sánh báo giá ('vi' - mặc định, 'en', 'hu')."),
+    ] = "vi",
 ) -> SupplierBidTabulationReport:
     """
-    [v0.6 Tool 19] Compare multiple supplier quotes (.xlsx, .pdf, or structured lines) on an
-    apples-to-apples True Landed Cost basis (distributing truckload freight, crane unloading,
-    and pallet/packaging fees into per-unit landed prices), scan for commercial fine-print traps,
-    generate a color-coded Excel Bid Tabulation (`Ártükör.xlsx`), and output ready-to-apply
-    `BoQRowPricingInput` payloads.
+    [v0.6 Tool 19] So sánh báo giá nhiều nhà cung cấp (.xlsx, .pdf hoặc danh sách) theo đơn giá thực tế về chân công trình
+    (phân bổ cước vận chuyển, cẩu hạ, phí pallet), phát hiện bẫy thương mại (chưa gồm VAT, giá tại kho, tạm ứng 100%),
+    xuất file Excel `Bang_So_Sanh_Bao_Gia.xlsx` và sinh danh sách `BoQRowPricingInput` sẵn sàng nạp vào bảng dự toán.
     """
     with contextlib.redirect_stdout(sys.stderr):
         return _compare_supplier_quotes_and_build_bid_tab(
@@ -1420,6 +1436,7 @@ def compare_supplier_quotes_and_build_bid_tab(
             contractor_markup_factor=contractor_markup_factor,
             round_step=round_step,
             award_strategy=award_strategy,
+            locale=locale,
         )
 
 
@@ -1507,56 +1524,62 @@ def generate_progress_certificate(
     ] = None,
     project_name: Annotated[
         str,
-        Field(description="Project title displayed on the Payment Certificate and Measurement Sheet."),
-    ] = "Mélyépítési és Útépítési Projekt",
+        Field(description="Tên dự án / gói thầu hiển thị trên Phụ lục 03a và Bảng diễn giải khối lượng."),
+    ] = "Dự án Hạ tầng Kỹ thuật & Giao thông",
     certificate_number: Annotated[
         str,
-        Field(description="Certificate number/title (e.g., '1. Részszámla', '2. sz. Teljesítésigazolás', 'Végszámla')."),
-    ] = "1. Részszámla (1. sz. Teljesítésigazolás)",
+        Field(description="Số đợt thanh toán (VD: 'Đợt 1 (Phụ lục 03a)', 'Đợt 2', 'Quyết toán')."),
+    ] = "Đợt 1 (Phụ lục 03a)",
     billing_period: Annotated[
         str,
-        Field(description="Billing period string (e.g., '2026. november')."),
-    ] = "2026. november",
+        Field(description="Kỳ thanh toán (VD: 'Tháng 12/2026')."),
+    ] = "Tháng 12/2026",
     client_name: Annotated[
         str,
-        Field(description="Employer / Client company name."),
-    ] = "Megrendelő Kft.",
+        Field(description="Tên Chủ đầu tư / Ban Quản lý dự án."),
+    ] = "Ban Quản lý Dự án / Chủ đầu tư",
     contractor_name: Annotated[
         str,
-        Field(description="Contractor company name."),
-    ] = "Térburkolat Kft.",
+        Field(description="Tên Nhà thầu thi công xây lắp."),
+    ] = "Nhà thầu Thi công Xây lắp",
+    consultant_name: Annotated[
+        str,
+        Field(description="Tên đơn vị Tư vấn Giám sát (hiển thị trong khối chữ ký 3 bên chuẩn Việt Nam)."),
+    ] = "Đơn vị Tư vấn Giám sát",
     currency: Annotated[
         str,
-        Field(description="Currency code (e.g., 'HUF', 'EUR', 'USD')."),
-    ] = "HUF",
+        Field(description="Mã tiền tệ (mặc định 'VND'; hỗ trợ 'USD', 'EUR', 'HUF')."),
+    ] = "VND",
     advance_deduction_percent: Annotated[
         float,
-        Field(description="Proportional advance payment repayment percentage deducted from current period work (default 0.0%).", ge=0.0, le=100.0),
+        Field(description="Tỷ lệ (%) thu hồi tiền tạm ứng hợp đồng trừ vào giá trị hoàn thành kỳ này (mặc định 0.0%).", ge=0.0, le=100.0),
     ] = 0.0,
     retention_percent: Annotated[
         float,
-        Field(description="Performance guarantee retention percentage deducted from current period work (default 5.0%).", ge=0.0, le=50.0),
+        Field(description="Tỷ lệ (%) giữ lại bảo hành công trình trừ vào giá trị kỳ này (mặc định 5.0%).", ge=0.0, le=50.0),
     ] = 5.0,
     vat_percent: Annotated[
         float,
-        Field(description="VAT percentage (default 27.0%; pass 0.0 for domestic reverse-charge / fordított adózás).", ge=0.0),
-    ] = 27.0,
+        Field(description="Thuế suất GTGT VAT (%) (mặc định 8.0%; có thể truyền 10.0% hoặc 0.0%).", ge=0.0),
+    ] = 8.0,
     output_xlsx_path: Annotated[
         str | None,
         Field(
             description=(
-                "Optional path where the formatted 2-sheet Excel workbook "
-                "(`1_Teljesítésigazolás` and `2_Felmérési_Napló`) will be saved."
+                "Đường dẫn lưu file Excel 2 sheet chuẩn Việt Nam (`1_PL03a_Thanh_Toan` và `2_Dien_Giai_Khoi_Luong`)."
             )
         ),
     ] = None,
+    locale: Annotated[
+        Literal["vi", "en", "hu"],
+        Field(description="Ngôn ngữ & biểu mẫu hồ sơ thanh toán ('vi' - Phụ lục 03a NĐ 99/2021, 'en' - FIDIC IPC, 'hu' - Teljesítésigazolás)."),
+    ] = "vi",
 ) -> ProgressCertificateReport:
     """
-    [v0.6 Tool 21] Generate a Construction Measurement Sheet (Felmérési Napló) and Monthly Progress
-    Payment Certificate (Teljesítésigazolás / FIDIC IPC) from a contracted BoQ workbook and/or
-    progress entries: computes previous, current, and cumulative quantities/amounts, flags >100%
-    overruns (Pótmunka), applies advance repayment and retention deductions, and exports a 2-sheet
-    Excel workbook with live formulas and FMV/ME signature blocks.
+    [v0.6 Tool 21] Lập Hồ sơ Thanh toán khối lượng hoàn thành theo mẫu Phụ lục 03a (Nghị định 99/2021/NĐ-CP)
+    và Bảng diễn giải khối lượng nghiệm thu từ file Hợp đồng/BoQ Excel: tính khối lượng/giá trị kỳ trước, kỳ này,
+    lũy kế, cảnh báo vượt khối lượng hợp đồng (>100% phát sinh), tính thu hồi tạm ứng, bảo hành 5%, VAT 8%/10%
+    và xuất file Excel 2 sheet có công thức sống + khối chữ ký 3 bên (Nhà thầu – TVGS – Chủ đầu tư).
     """
     with contextlib.redirect_stdout(sys.stderr):
         return _generate_progress_certificate(
@@ -1569,11 +1592,13 @@ def generate_progress_certificate(
             billing_period=billing_period,
             client_name=client_name,
             contractor_name=contractor_name,
+            consultant_name=consultant_name,
             currency=currency,
             advance_deduction_percent=advance_deduction_percent,
             retention_percent=retention_percent,
             vat_percent=vat_percent,
             output_xlsx_path=output_xlsx_path,
+            locale=locale,
         )
 
 

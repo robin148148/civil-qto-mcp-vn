@@ -94,8 +94,8 @@ def _solve_shaft_and_adjustment_rings(
 def optimize_precast_manhole_elements(
     manholes: list[ManholeSpecInput],
     catalog_profile: Literal[
-        "DIN_EN_1917_STD", "ASTM_C478_US", "SZEBETON_T2_HU"
-    ] = "SZEBETON_T2_HU",
+        "VN_TCVN_10333_PRECAST", "DIN_EN_1917_STD", "ASTM_C478_US", "SZEBETON_T2_HU"
+    ] = "VN_TCVN_10333_PRECAST",
     cover_frame_height_cm: float = 17.0,
     spare_adjustment_ring_per_manhole: bool = True,
 ) -> ManholeOptimizationReport:
@@ -147,18 +147,23 @@ def optimize_precast_manhole_elements(
             continue
 
         # ---------------------------------------------------------------------
-        # CASE A: 50x50 cm Precast Road Gully (Víznyelő akna)
+        # CASE A: 50x50 cm Precast Road Gully (Hố thu nước mưa / Víznyelő akna)
         # ---------------------------------------------------------------------
+        is_vn_catalog = catalog_profile == "VN_TCVN_10333_PRECAST"
         if spec.node_type == "GULLY_50X50" or spec.nominal_diameter_mm <= 600:
             gullies_count += 1
             elements: list[PrecastElementLine] = []
             notes: list[str] = []
 
-            # Standard 50/50 gully: VA-F 80cm base + VA-GY 100cm / 50cm shaft sections
+            # Standard 50/50 gully: 80cm base + 100cm / 50cm shaft sections
             base_line = PrecastElementLine(
-                element_code="VA-F 50/50/80",
+                element_code="HT-DAY-500x500x80" if is_vn_catalog else "VA-F 50/50/80",
                 category="BASE",
-                description="Előregyártott víznyelő aknafenék iszapfogóval 50x50 cm, H=80 cm",
+                description=(
+                    "Đốt đáy hố thu nước mưa BTCT đúc sẵn có hố lắng cặn 500x500 mm, H=80 cm (TCVN 10333)"
+                    if is_vn_catalog
+                    else "Előregyártott víznyelő aknafenék iszapfogóval 50x50 cm, H=80 cm"
+                ),
                 height_cm=80.0,
                 quantity=1,
             )
@@ -175,9 +180,13 @@ def optimize_precast_manhole_elements(
 
             if n_100 > 0:
                 gy100 = PrecastElementLine(
-                    element_code="VA-GY 50/50/100",
+                    element_code="HT-THAN-500x500x100" if is_vn_catalog else "VA-GY 50/50/100",
                     category="SHAFT_RING",
-                    description="Víznyelő aknagyűrű elem 50x50 cm, H=100 cm",
+                    description=(
+                        "Đốt thân hố thu nước mưa BTCT đúc sẵn 500x500 mm, H=100 cm"
+                        if is_vn_catalog
+                        else "Víznyelő aknagyűrű elem 50x50 cm, H=100 cm"
+                    ),
                     height_cm=100.0,
                     quantity=n_100,
                 )
@@ -186,9 +195,13 @@ def optimize_precast_manhole_elements(
 
             if n_50 > 0:
                 gy50 = PrecastElementLine(
-                    element_code="VA-GY 50/50/50",
+                    element_code="HT-THAN-500x500x50" if is_vn_catalog else "VA-GY 50/50/50",
                     category="SHAFT_RING",
-                    description="Víznyelő aknagyűrű elem 50x50 cm, H=50 cm",
+                    description=(
+                        "Đốt thân hố thu nước mưa BTCT đúc sẵn 500x500 mm, H=50 cm"
+                        if is_vn_catalog
+                        else "Víznyelő aknagyűrű elem 50x50 cm, H=50 cm"
+                    ),
                     height_cm=50.0,
                     quantity=n_50,
                 )
@@ -196,9 +209,13 @@ def optimize_precast_manhole_elements(
                 _add_to_bom(gy50)
 
             grate_line = PrecastElementLine(
-                element_code="DUNA 500x500 D400",
+                element_code="SCR-GANG-500x500-D400" if is_vn_catalog else "DUNA 500x500 D400",
                 category="COVER_OR_GRATE",
-                description="Öntöttvas víznyelőrács kerettel 500x500 mm, D400 (400 kN)",
+                description=(
+                    "Song chắn rác gang cầu kèm khung 500x500 mm, tải trọng D400 (400 kN, EN 124)"
+                    if is_vn_catalog
+                    else "Öntöttvas víznyelőrács kerettel 500x500 mm, D400 (400 kN)"
+                ),
                 height_cm=grate_h_cm,
                 quantity=1,
             )
@@ -227,13 +244,20 @@ def optimize_precast_manhole_elements(
             continue
 
         # ---------------------------------------------------------------------
-        # CASE B: Circular Precast Manhole (DN1000 / DN1200 / ASTM C478 48")
+        # CASE B: Circular Precast Manhole (TCVN 10333 D1000/D1200/D1500, EN 1917, ASTM C478, SzeBeton T2)
         # ---------------------------------------------------------------------
         manholes_count += 1
-        dn = 1200 if (spec.nominal_diameter_mm >= 1100 or catalog_profile == "ASTM_C478_US") else 1000
-        d_tag = "D120" if dn == 1200 else "D100"
-        d_num = "120" if dn == 1200 else "100"
-        if catalog_profile == "SZEBETON_T2_HU":
+        if is_vn_catalog and spec.nominal_diameter_mm >= 1400:
+            dn = 1500
+        elif spec.nominal_diameter_mm >= 1100 or catalog_profile == "ASTM_C478_US":
+            dn = 1200
+        else:
+            dn = 1000
+        d_tag = f"D{dn // 10}"
+        d_num = str(dn // 10)
+        if is_vn_catalog:
+            sys_suffix = "TCVN10333"
+        elif catalog_profile == "SZEBETON_T2_HU":
             sys_suffix = "T2"
         elif catalog_profile == "ASTM_C478_US":
             sys_suffix = "ASTM-C478"
@@ -241,7 +265,7 @@ def optimize_precast_manhole_elements(
             sys_suffix = "EN1917"
 
         h2_cm = round(h1_cm - cover_frame_height_cm, 1)
-        base_h_cm = 75.0 if dn == 1200 else 65.0
+        base_h_cm = 80.0 if dn == 1500 else (75.0 if dn == 1200 else 65.0)
         cone_h_cm = 60.0
         flat_slab_h_cm = 20.0
 
@@ -249,31 +273,42 @@ def optimize_precast_manhole_elements(
         notes = []
         used_flat_slab = False
 
-        # 1. Base element (AFE / Precast Base)
+        # 1. Base element (HG-DAY / AFE / Precast Base)
         afe_line = PrecastElementLine(
-            element_code=f"AFE {d_tag} {sys_suffix}",
+            element_code=f"HG-DAY-D{dn} {sys_suffix}" if is_vn_catalog else f"AFE {d_tag} {sys_suffix}",
             category="BASE",
-            description=f"Precast concrete manhole base DN{dn} ({sys_suffix}), H={int(base_h_cm)} cm",
+            description=(
+                f"Đốt đáy hố ga BTCT thành mỏng đúc sẵn D{dn} (TCVN 10333:2014), H={int(base_h_cm)} cm"
+                if is_vn_catalog
+                else f"Precast concrete manhole base DN{dn} ({sys_suffix}), H={int(base_h_cm)} cm"
+            ),
             height_cm=base_h_cm,
             quantity=1,
         )
         elements.append(afe_line)
         _add_to_bom(afe_line)
 
-        # 2. Check if standard 60cm cone (ASZ) fits, or if a shallow 20cm flat cover slab (AFT) is required
+        # 2. Check if standard 60cm cone fits, or if a shallow 20cm flat cover slab is required
         if h2_cm < base_h_cm + cone_h_cm + 6.0:
             used_flat_slab = True
             shallow_count += 1
             top_h_cm = flat_slab_h_cm
             top_line = PrecastElementLine(
-                element_code=f"AFT {d_num}/60 {sys_suffix}",
+                element_code=f"HG-DAN-D{dn}/700 {sys_suffix}" if is_vn_catalog else f"AFT {d_num}/60 {sys_suffix}",
                 category="CONE_OR_SLAB",
-                description=f"Reinforced concrete flat cover slab (shallow manhole) DN{dn}/600, H=20 cm",
+                description=(
+                    f"Tấm đan nắp phẳng BTCT chịu lực (hố ga nông) D{dn}/700 (TCVN 10333:2014), H=20 cm"
+                    if is_vn_catalog
+                    else f"Reinforced concrete flat cover slab (shallow manhole) DN{dn}/600, H=20 cm"
+                ),
                 height_cm=flat_slab_h_cm,
                 quantity=1,
             )
             msg = (
-                f"Manhole '{spec.node_id}': shallow net height h2={h2_cm:.1f} cm < {base_h_cm + cone_h_cm + 6.0:.0f} cm; "
+                f"Hố ga '{spec.node_id}': chiều cao tịnh h2={h2_cm:.1f} cm < {base_h_cm + cone_h_cm + 6.0:.0f} cm (hố ga nông); "
+                f"tự động chuyển từ cổ côn 60 cm sang tấm đan phẳng BTCT 20 cm (HG-DAN-D{dn}/700)."
+                if is_vn_catalog
+                else f"Manhole '{spec.node_id}': shallow net height h2={h2_cm:.1f} cm < {base_h_cm + cone_h_cm + 6.0:.0f} cm; "
                 f"switched from 60cm cone (ASZ) to 20cm flat cover slab (AFT {d_num}/60)."
             )
             notes.append(msg)
@@ -281,14 +316,18 @@ def optimize_precast_manhole_elements(
         else:
             top_h_cm = cone_h_cm
             top_line = PrecastElementLine(
-                element_code=f"ASZ {d_num}/60 {sys_suffix}",
+                element_code=f"HG-CON-D{dn}/700 {sys_suffix}" if is_vn_catalog else f"ASZ {d_num}/60 {sys_suffix}",
                 category="CONE_OR_SLAB",
-                description=f"Precast eccentric cone reducer DN{dn}/600 ({sys_suffix}), H=60 cm",
+                description=(
+                    f"Cổ côn thu lệch tâm BTCT đúc sẵn D{dn}/700 (TCVN 10333:2014), H=60 cm"
+                    if is_vn_catalog
+                    else f"Precast eccentric cone reducer DN{dn}/600 ({sys_suffix}), H=60 cm"
+                ),
                 height_cm=cone_h_cm,
                 quantity=1,
             )
 
-        # 3. Optimize Shaft Rings (AGY) and Adjustment Rings (SZB)
+        # 3. Optimize Shaft Rings and Adjustment Rings
         rem_stack_cm = max(0, round(h2_cm - base_h_cm - top_h_cm))
         shaft_rings, adj_rings, built_stack_cm = _solve_shaft_and_adjustment_rings(rem_stack_cm)
 
@@ -297,9 +336,17 @@ def optimize_precast_manhole_elements(
             cnt = shaft_rings.count(r_h)
             if cnt > 0:
                 agy_line = PrecastElementLine(
-                    element_code=f"AGY {d_num}/{r_h} {sys_suffix}",
+                    element_code=(
+                        f"HG-THAN-D{dn}/{r_h} {sys_suffix}"
+                        if is_vn_catalog
+                        else f"AGY {d_num}/{r_h} {sys_suffix}"
+                    ),
                     category="SHAFT_RING",
-                    description=f"Precast concrete shaft ring DN{dn} ({sys_suffix}), H={r_h} cm",
+                    description=(
+                        f"Đốt thân hố ga BTCT thành mỏng D{dn} (TCVN 10333:2014), H={r_h} cm"
+                        if is_vn_catalog
+                        else f"Precast concrete shaft ring DN{dn} ({sys_suffix}), H={r_h} cm"
+                    ),
                     height_cm=float(r_h),
                     quantity=cnt,
                 )
@@ -310,33 +357,67 @@ def optimize_precast_manhole_elements(
         elements.append(top_line)
         _add_to_bom(top_line)
 
-        # Group adjustment rings (SZB 60/10, 60/8, 60/6)
+        # Group adjustment rings
         for a_h in (10, 8, 6):
             cnt = adj_rings.count(a_h)
             if cnt > 0:
                 szb_line = PrecastElementLine(
-                    element_code=f"SZB 60/{a_h}",
+                    element_code=f"HG-VONG-DC-700/{a_h}" if is_vn_catalog else f"SZB 60/{a_h}",
                     category="ADJUSTMENT_RING",
-                    description=f"Precast concrete grade adjustment ring DN600, H={a_h} cm",
+                    description=(
+                        f"Vòng đệm BTCT điều chỉnh cao độ cổ hố ga D700, H={a_h} cm"
+                        if is_vn_catalog
+                        else f"Precast concrete grade adjustment ring DN600, H={a_h} cm"
+                    ),
                     height_cm=float(a_h),
                     quantity=cnt,
                 )
                 elements.append(szb_line)
                 _add_to_bom(szb_line)
 
-        # Add +1 spare SZB 60/10 per manhole if requested
+        # Add +1 spare 10cm adjustment ring per manhole if requested
         if spare_adjustment_ring_per_manhole:
             spare_dummy = PrecastElementLine(
-                element_code="SZB 60/10",
+                element_code="HG-VONG-DC-700/10" if is_vn_catalog else "SZB 60/10",
                 category="ADJUSTMENT_RING",
-                description="Precast concrete grade adjustment ring DN600, H=10 cm",
+                description=(
+                    "Vòng đệm BTCT điều chỉnh cao độ cổ hố ga D700, H=10 cm (dự phòng)"
+                    if is_vn_catalog
+                    else "Precast concrete grade adjustment ring DN600, H=10 cm"
+                ),
                 height_cm=10.0,
                 quantity=0,
             )
             _add_to_bom(spare_dummy, spare=1)
 
-        # 4. Select Cover (Paving block -> 600x600 square-frame circular cover HYDROTEC; else circular D400)
-        if spec.surface_type == "PAVING_BLOCK":
+        # 4. Select Cover based on surface type & catalog
+        if is_vn_catalog:
+            if spec.surface_type == "PAVING_BLOCK":
+                cov_line = PrecastElementLine(
+                    element_code="NAP-GANG-D400-850x850",
+                    category="COVER_OR_GRATE",
+                    description="Nắp hố ga gang cầu khung vuông 850x850 mm nắp tròn D700, tải trọng D400 (EN 124 / TCVN 10333-3:2014)",
+                    height_cm=cover_frame_height_cm,
+                    quantity=1,
+                )
+                notes.append("Khu vực lát gạch vỉa hè/sân bãi: chọn nắp gang cầu khung vuông 850x850 mm chống cắt gạch.")
+            elif spec.surface_type == "GREEN_OR_UNPAVED":
+                cov_line = PrecastElementLine(
+                    element_code="NAP-GANG-C250-D700",
+                    category="COVER_OR_GRATE",
+                    description="Nắp hố ga gang cầu khung tròn D700, tải trọng C250 (250 kN, khu vực cây xanh/lề đường)",
+                    height_cm=cover_frame_height_cm,
+                    quantity=1,
+                )
+            else:
+                cov_line = PrecastElementLine(
+                    element_code="NAP-GANG-D400-D700",
+                    category="COVER_OR_GRATE",
+                    description="Nắp hố ga gang cầu khung tròn D700, tải trọng D400 (400 kN, mặt đường xe chạy, EN 124)",
+                    height_cm=cover_frame_height_cm,
+                    quantity=1,
+                )
+        elif spec.surface_type == "PAVING_BLOCK":
             cov_line = PrecastElementLine(
                 element_code="FEDLAP D400 600x600 HYDROTEC",
                 category="COVER_OR_GRATE",

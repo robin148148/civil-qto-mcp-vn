@@ -125,6 +125,7 @@ def test_manhole_optimizer_direct_from_cad_dxf(utility_network_dxf_path: Path) -
         text_layers=["KOZMU_FELIRAT"],
         unit_scale_to_meter=1.0,
         default_surface_type="PAVING_BLOCK",
+        catalog_profile="SZEBETON_T2_HU",
     )
 
     # 3 manholes on utility_network_dxf_path have complete levels (CS-01, CS-02, CS-03)

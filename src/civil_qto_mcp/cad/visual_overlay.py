@@ -26,6 +26,21 @@ from civil_qto_mcp.cad.geometry_engine import (
 from civil_qto_mcp.models.dxf_models import VisualOverlayReport
 
 OVERLAY_I18N: dict[str, dict[str, str]] = {
+    "vi": {
+        "title": "Bản đồ Trực quan Kiểm tra Bóc tách Khối lượng (QTO)",
+        "source": "Tệp bản vẽ nguồn",
+        "net_area": "Diện tích ròng (sau trừ lỗ)",
+        "linear_len": "Tổng chiều dài tuyến",
+        "points": "Số lượng điểm / hố ga",
+        "table_title": "Bảng Kê Chi Tiết Đối Tượng Đã Đo Bóc",
+        "col_id": "Mã hiệu",
+        "col_type": "Hạng mục / Layer",
+        "col_qty": "Khối lượng",
+        "col_unit": "ĐVT",
+        "type_area": "Diện tích (Ròng)",
+        "type_deduct": "Phần trừ lỗ / Đảo",
+        "type_line": "Tuyến / Chiều dài",
+    },
     "en": {
         "title": "Civil QTO Visual Audit Overlay",
         "source": "Source File",
@@ -96,7 +111,7 @@ def export_qto_visual_overlay(
     linear_layers: list[str] | None = None,
     point_layers: list[str] | None = None,
     output_dir: str | Path | None = None,
-    locale: Literal["en", "de", "hu"] = "en",
+    locale: Literal["vi", "en", "de", "hu"] = "vi",
 ) -> VisualOverlayReport:
     """
     Export an interactive HTML + SVG visual audit map showing all measured polygons,
@@ -105,7 +120,7 @@ def export_qto_visual_overlay(
     doc, path_obj = load_cad_document(file_path)
     msp = doc.modelspace()
     warnings_list: list[str] = []
-    tr = OVERLAY_I18N.get(locale, OVERLAY_I18N["en"])
+    tr = OVERLAY_I18N.get(locale, OVERLAY_I18N["vi"])
 
     if output_dir is not None:
         out_folder = Path(output_dir).resolve()

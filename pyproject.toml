@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "civil-qto-mcp"
 version = "0.6.2"
-description = "Deterministic Model Context Protocol (MCP) server for Civil Engineering, Roadworks, Paving & Utilities Quantity Take-Off (DXF) and Bill of Quantities (XLSX/XLSM) Auditing."
+description = "Máy chủ MCP xác định cho Bóc tách Khối lượng Hạ tầng/Giao thông (DXF/DWG/PDF) và Kiểm toán Dự toán (XLSX/XLSM) – Phiên bản Việt hóa chuẩn Việt Nam (TCVN, TT11/12/13/2021/TT-BXD, NĐ 99/2021, VN-2000)."
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -24,7 +24,10 @@ keywords = [
     "bim",
     "construction",
     "roadworks",
-    "utilities"
+    "utilities",
+    "vietnam",
+    "tcvn",
+    "vn-2000"
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -54,9 +57,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/LacziAS/civil-qto-mcp"
-Repository = "https://github.com/LacziAS/civil-qto-mcp"
-Issues = "https://github.com/LacziAS/civil-qto-mcp/issues"
+Homepage = "https://github.com/robin148148/civil-qto-mcp-vn"
+Repository = "https://github.com/robin148148/civil-qto-mcp-vn"
+Issues = "https://github.com/robin148148/civil-qto-mcp-vn/issues"
+Upstream = "https://github.com/LacziAS/civil-qto-mcp"
 
 [project.scripts]
 civil-qto-mcp = "civil_qto_mcp.server:main"

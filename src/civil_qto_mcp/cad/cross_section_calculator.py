@@ -47,16 +47,17 @@ def calculate_cross_section_and_embankment_qto(
         meas = measure_linear_and_area_features(
             file_path=dxf_path,
             linear_layers=alignment_layers,
-            custom_scale_to_meter=unit_scale_to_meter,
+            unit_scale_to_meter=unit_scale_to_meter,
         )
-        for idx, lyr in enumerate(meas.linear_layers, start=1):
-            if lyr.deduplicated_length_m > 0:
-                parsed_segments.append(
-                    RoadCrossSectionSegmentInput(
-                        segment_id=f"{lyr.layer_name}-{idx:02d}",
-                        length_m=lyr.deduplicated_length_m,
+        if meas.linear_summary is not None:
+            for idx, lyr in enumerate(meas.linear_summary.by_layer, start=1):
+                if lyr.net_length_m > 0:
+                    parsed_segments.append(
+                        RoadCrossSectionSegmentInput(
+                            segment_id=f"{lyr.layer_name}-{idx:02d}",
+                            length_m=lyr.net_length_m,
+                        )
                     )
-                )
 
     if not parsed_segments:
         raise ValueError("At least one RoadCrossSectionSegmentInput (or valid dxf_path + alignment_layers) is required.")

@@ -98,24 +98,72 @@ def _detect_sheet_columns(
             t_no_hyphen = raw_txt.strip().lower().replace("-", "").replace("\n", " ")
             if not t:
                 continue
-            if "item_no" not in col_map and any(
-                k in t or k in t_no_hyphen
-                for k in ("sorsz", "ssz", "tételsz", "tetelsz", "item no", "pos", "tsz")
+            if "item_no" not in col_map and (
+                t in ("stt", "tt", "số tt", "so tt", "no.", "no")
+                or any(
+                    k in t or k in t_no_hyphen
+                    for k in ("sorsz", "ssz", "tételsz", "tetelsz", "item no", "pos", "tsz")
+                )
             ):
                 col_map["item_no"] = c_idx
             elif "code" not in col_map and any(
                 k in t or k in t_no_hyphen
-                for k in ("éngy", "engy", "terc", "kód", "kod", "code", "azonosító", "tételsz", "tetelsz")
+                for k in (
+                    "mã hiệu",
+                    "ma hieu",
+                    "mã cv",
+                    "ma cv",
+                    "mã công việc",
+                    "ma cong viec",
+                    "mã định mức",
+                    "ma dinh muc",
+                    "mã đm",
+                    "ma dm",
+                    "éngy",
+                    "engy",
+                    "terc",
+                    "kód",
+                    "kod",
+                    "code",
+                    "azonosító",
+                    "tételsz",
+                    "tetelsz",
+                )
             ):
                 col_map["code"] = c_idx
             elif (
-                ("desc" not in col_map or t in ("megnevezés", "megnevezes", "tétel megnevezése", "munka megnevezése"))
+                (
+                    "desc" not in col_map
+                    or t
+                    in (
+                        "nội dung công việc",
+                        "tên công việc",
+                        "danh mục công việc",
+                        "hạng mục công việc",
+                        "megnevezés",
+                        "megnevezes",
+                        "tétel megnevezése",
+                        "munka megnevezése",
+                    )
+                )
                 and "kategória" not in t
                 and "kategoria" not in t
                 and "fejezet" not in t
                 and any(
                     k in t or k in t_no_hyphen
                     for k in (
+                        "nội dung công việc",
+                        "noi dung cong viec",
+                        "tên công việc",
+                        "ten cong viec",
+                        "danh mục công việc",
+                        "danh muc cong viec",
+                        "hạng mục công việc",
+                        "hang muc cong viec",
+                        "mô tả công việc",
+                        "mo ta cong viec",
+                        "diễn giải",
+                        "dien giai",
                         "megnevezés",
                         "megnevezes",
                         "tétel szöveg",
@@ -128,39 +176,118 @@ def _detect_sheet_columns(
                 )
             ):
                 col_map["desc"] = c_idx
-            elif "qty" not in col_map and any(
-                k in t or k in t_no_hyphen
-                for k in ("mennyiség", "mennyiseg", "menny.", "menny", "qty", "quantity", "menge")
+            elif "qty" not in col_map and (
+                t in ("kl", "sl")
+                or any(
+                    k in t or k in t_no_hyphen
+                    for k in (
+                        "khối lượng",
+                        "khoi luong",
+                        "số lượng",
+                        "so luong",
+                        "kl mời thầu",
+                        "kl dự toán",
+                        "mennyiség",
+                        "mennyiseg",
+                        "menny.",
+                        "menny",
+                        "qty",
+                        "quantity",
+                        "menge",
+                    )
+                )
             ):
                 col_map["qty"] = c_idx
             elif "unit" not in col_map and (
-                t in ("me", "m.e.", "m.e", "egység", "egyseg", "egys.", "egys", "unit", "eh")
+                t
+                in (
+                    "đvt",
+                    "dvt",
+                    "đv",
+                    "dv",
+                    "đơn vị",
+                    "don vi",
+                    "me",
+                    "m.e.",
+                    "m.e",
+                    "egység",
+                    "egyseg",
+                    "egys.",
+                    "egys",
+                    "unit",
+                    "eh",
+                )
+                or "đơn vị tính" in t
+                or "don vi tinh" in t
                 or "mértékegység" in t_no_hyphen
                 or "mertekegyseg" in t_no_hyphen
             ):
                 col_map["unit"] = c_idx
             elif "mat_unit" not in col_map and (
-                ("anyag" in t or "material" in t)
-                and any(k in t for k in ("egység", "egyseg", "ár", "ar", "unit", "price"))
+                (
+                    ("vật liệu" in t or "vat lieu" in t or t in ("đg vl", "dg vl", "đơn giá vl", "vl"))
+                    and "thành tiền" not in t
+                    and "thanh tien" not in t
+                )
+                or (
+                    ("anyag" in t or "material" in t)
+                    and any(k in t for k in ("egység", "egyseg", "ár", "ar", "unit", "price"))
+                )
             ):
                 col_map["mat_unit"] = c_idx
             elif "equip_unit" not in col_map and (
-                ("gépdíj" in t_no_hyphen or "gepdij" in t_no_hyphen or "gép ár" in t or "equipment" in t)
-                and any(k in t for k in ("egység", "egyseg", "ár", "ar", "díj", "dij", "unit", "price"))
+                (
+                    (
+                        "máy thi công" in t
+                        or "may thi cong" in t
+                        or "đơn giá máy" in t
+                        or "don gia may" in t
+                        or "đg mtc" in t
+                        or "dg mtc" in t
+                        or t in ("mtc", "ca máy", "máy")
+                    )
+                    and "thành tiền" not in t
+                    and "thanh tien" not in t
+                )
+                or (
+                    ("gépdíj" in t_no_hyphen or "gepdij" in t_no_hyphen or "gép ár" in t or "equipment" in t)
+                    and any(k in t for k in ("egység", "egyseg", "ár", "ar", "díj", "dij", "unit", "price"))
+                )
             ):
                 col_map["equip_unit"] = c_idx
             elif "lab_unit" not in col_map and (
-                ("díj" in t or "dij" in t or "labor" in t or "munkadíj" in t)
-                and "gép" not in t
-                and "gep" not in t
-                and any(k in t for k in ("egység", "egyseg", "ár", "ar", "unit", "price"))
+                (
+                    (
+                        "nhân công" in t
+                        or "nhan cong" in t
+                        or t in ("đg nc", "dg nc", "đơn giá nc", "nc")
+                    )
+                    and "thành tiền" not in t
+                    and "thanh tien" not in t
+                )
+                or (
+                    ("díj" in t or "dij" in t or "labor" in t or "munkadíj" in t)
+                    and "gép" not in t
+                    and "gep" not in t
+                    and any(k in t for k in ("egység", "egyseg", "ár", "ar", "unit", "price"))
+                )
             ):
                 col_map["lab_unit"] = c_idx
             elif (
                 "unit_price" not in col_map
                 and "mat_unit" not in col_map
                 and (
-                    any(k in t_no_hyphen for k in ("egységár", "egysegar", "unit price", "egys. ár"))
+                    any(
+                        k in t or k in t_no_hyphen
+                        for k in (
+                            "đơn giá",
+                            "don gia",
+                            "egységár",
+                            "egysegar",
+                            "unit price",
+                            "egys. ár",
+                        )
+                    )
                     or t.startswith("ár ")
                     or t == "ár"
                 )
@@ -171,6 +298,14 @@ def _detect_sheet_columns(
                 and any(
                     k in t
                     for k in (
+                        "thành tiền",
+                        "thanh tien",
+                        "tổng cộng",
+                        "tong cong",
+                        "tổng tiền",
+                        "tong tien",
+                        "giá trị",
+                        "gia tri",
                         "összesen",
                         "osszesen",
                         "mindösszesen",
@@ -181,6 +316,12 @@ def _detect_sheet_columns(
                         "total",
                     )
                 )
+                and "vật liệu" not in t
+                and "vat lieu" not in t
+                and "nhân công" not in t
+                and "nhan cong" not in t
+                and "máy" not in t
+                and "may" not in t
                 and "anyag" not in t
                 and "díj" not in t
                 and "dij" not in t
@@ -189,11 +330,19 @@ def _detect_sheet_columns(
                 and "opció" not in t
                 and "opcio" not in t
             ):
-                # Prefer the rightmost grand total column on split-price sheets (e.g. 'A+D összesen')
+                # Prefer the rightmost grand total column on split-price sheets (e.g. 'Thành tiền tổng' / 'A+D összesen')
                 col_map["total"] = c_idx
             elif "total" not in col_map and any(
                 k in t
                 for k in (
+                    "thành tiền",
+                    "thanh tien",
+                    "tổng cộng",
+                    "tong cong",
+                    "tổng tiền",
+                    "tong tien",
+                    "giá trị",
+                    "gia tri",
                     "összesen",
                     "osszesen",
                     "összeg",
@@ -206,11 +355,11 @@ def _detect_sheet_columns(
                     "amount",
                 )
             ):
-                if "anyag" in t:
+                if "anyag" in t or "vật liệu" in t or "vat lieu" in t or t.endswith(" vl"):
                     col_map["mat_total"] = c_idx
-                elif "díj" in t or "dij" in t or "munka" in t:
+                elif "díj" in t or "dij" in t or "munka" in t or "nhân công" in t or "nhan cong" in t or t.endswith(" nc"):
                     col_map["lab_total"] = c_idx
-                elif "gép" in t or "gep" in t:
+                elif "gép" in t or "gep" in t or "máy" in t or "may" in t or "mtc" in t:
                     col_map["equip_total"] = c_idx
                 elif "opció" not in t and "opcio" not in t:
                     col_map["total"] = c_idx
@@ -303,7 +452,17 @@ def inspect_and_audit_boq_xlsx(
         if "desc" not in col_map or "qty" not in col_map:
             # Check if it's a Summary sheet
             is_sum = any(
-                k in sname.lower() for k in ("összes", "osszes", "summary", "főösszes", "foosszes")
+                k in sname.lower()
+                for k in (
+                    "tổng hợp",
+                    "tong hop",
+                    "thkp",
+                    "összes",
+                    "osszes",
+                    "summary",
+                    "főösszes",
+                    "foosszes",
+                )
             )
             sheet_summaries.append(
                 BoQSheetSummary(

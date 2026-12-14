@@ -22,6 +22,152 @@ from civil_qto_mcp.models.dxf_models import (
 )
 
 PAVEMENT_PRESETS: dict[str, list[PavementLayerInput]] = {
+    "VN_URBAN_ASPHALT_ROAD": [
+        PavementLayerInput(
+            layer_order=1,
+            layer_name="Bê tông nhựa chặt BTNC 12.5 lớp mặt trên dày 5 cm (TCVN 13567-1:2022)",
+            layer_category="ASPHALT",
+            thickness_cm=5.0,
+            lateral_step_out_m=0.0,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.40,
+        ),
+        PavementLayerInput(
+            layer_order=2,
+            layer_name="Bê tông nhựa chặt BTNC 19 lớp mặt dưới dày 7 cm (TCVN 13567-1:2022)",
+            layer_category="ASPHALT",
+            thickness_cm=7.0,
+            lateral_step_out_m=0.05,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.40,
+        ),
+        PavementLayerInput(
+            layer_order=3,
+            layer_name="Cấp phối đá dăm loại I (Dmax 25) lớp móng trên dày 18 cm (TCVN 8859:2023, hệ số lu lèn 1.32)",
+            layer_category="GRANULAR_SUBBASE",
+            thickness_cm=18.0,
+            lateral_step_out_m=0.20,
+            compaction_factor=1.32,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.15,
+        ),
+        PavementLayerInput(
+            layer_order=4,
+            layer_name="Cấp phối đá dăm loại II (Dmax 37.5) lớp móng dưới dày 25 cm (TCVN 8859:2023, hệ số lu lèn 1.35)",
+            layer_category="GRANULAR_SUBBASE",
+            thickness_cm=25.0,
+            lateral_step_out_m=0.35,
+            compaction_factor=1.35,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.10,
+        ),
+        PavementLayerInput(
+            layer_order=5,
+            layer_name="Vải địa kỹ thuật không dệt phân cách ART12 (+12% chồng mí)",
+            layer_category="GEOSYNTHETIC",
+            thickness_cm=0.0,
+            lateral_step_out_m=0.40,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.12,
+            bulk_density_t_per_m3=None,
+        ),
+    ],
+    "VN_HEAVY_ROAD_CTB": [
+        PavementLayerInput(
+            layer_order=1,
+            layer_name="Bê tông nhựa chặt BTNC 12.5 lớp mặt trên dày 5 cm (TCVN 13567-1:2022)",
+            layer_category="ASPHALT",
+            thickness_cm=5.0,
+            lateral_step_out_m=0.0,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.40,
+        ),
+        PavementLayerInput(
+            layer_order=2,
+            layer_name="Bê tông nhựa chặt BTNC 19 lớp mặt dưới dày 7 cm (TCVN 13567-1:2022)",
+            layer_category="ASPHALT",
+            thickness_cm=7.0,
+            lateral_step_out_m=0.05,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.40,
+        ),
+        PavementLayerInput(
+            layer_order=3,
+            layer_name="Cấp phối đá dăm gia cố xi măng 5% dày 20 cm (TCVN 8858:2023, hệ số đầm nén 1.28)",
+            layer_category="CONCRETE_OR_CKT",
+            thickness_cm=20.0,
+            lateral_step_out_m=0.20,
+            compaction_factor=1.28,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.25,
+        ),
+        PavementLayerInput(
+            layer_order=4,
+            layer_name="Cấp phối đá dăm loại II (Dmax 37.5) lớp móng dưới dày 25 cm (TCVN 8859:2023, hệ số lu lèn 1.35)",
+            layer_category="GRANULAR_SUBBASE",
+            thickness_cm=25.0,
+            lateral_step_out_m=0.35,
+            compaction_factor=1.35,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.10,
+        ),
+        PavementLayerInput(
+            layer_order=5,
+            layer_name="Vải địa kỹ thuật không dệt cường lực ART15 (+12% chồng mí)",
+            layer_category="GEOSYNTHETIC",
+            thickness_cm=0.0,
+            lateral_step_out_m=0.45,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.12,
+            bulk_density_t_per_m3=None,
+        ),
+    ],
+    "VN_SIDEWALK_TERRAZZO_BLOCK": [
+        PavementLayerInput(
+            layer_order=1,
+            layer_name="Gạch Block tự chèn / Gạch Terrazzo M300 dày 6 cm (TCVN 6476:1999, hao hụt cắt 3%)",
+            layer_category="PAVING_BLOCK",
+            thickness_cm=6.0,
+            lateral_step_out_m=0.0,
+            compaction_factor=1.0,
+            waste_or_overlap_factor=1.03,
+            bulk_density_t_per_m3=None,
+        ),
+        PavementLayerInput(
+            layer_order=2,
+            layer_name="Lớp vữa xi măng M100 / Cát đệm san phẳng dày 4 cm",
+            layer_category="BEDDING_SAND_STONE",
+            thickness_cm=4.0,
+            lateral_step_out_m=0.0,
+            compaction_factor=1.15,
+            waste_or_overlap_factor=1.03,
+            bulk_density_t_per_m3=1.65,
+        ),
+        PavementLayerInput(
+            layer_order=3,
+            layer_name="Bê tông lót M150 đá 1x2 dày 10 cm (TCVN 5574:2018)",
+            layer_category="CONCRETE_OR_CKT",
+            thickness_cm=10.0,
+            lateral_step_out_m=0.10,
+            compaction_factor=1.02,
+            waste_or_overlap_factor=1.02,
+            bulk_density_t_per_m3=2.30,
+        ),
+        PavementLayerInput(
+            layer_order=4,
+            layer_name="Lớp cát san lấp đầm chặt K95 dày 15 cm (hệ số đầm nén 1.22)",
+            layer_category="GRANULAR_SUBBASE",
+            thickness_cm=15.0,
+            lateral_step_out_m=0.15,
+            compaction_factor=1.22,
+            waste_or_overlap_factor=1.03,
+            bulk_density_t_per_m3=1.60,
+        ),
+    ],
     "LIDL_BBS_PARKING_PAVING": [
         PavementLayerInput(
             layer_order=1,
@@ -175,14 +321,19 @@ def calculate_pavement_layer_quantities(
     net_surface_area_m2: float,
     active_edge_perimeter_m: float = 0.0,
     preset_name: Literal[
-        "LIDL_BBS_PARKING_PAVING", "HEAVY_INDUSTRIAL_PAVING", "URBAN_ASPHALT_ROAD"
+        "VN_URBAN_ASPHALT_ROAD",
+        "VN_HEAVY_ROAD_CTB",
+        "VN_SIDEWALK_TERRAZZO_BLOCK",
+        "LIDL_BBS_PARKING_PAVING",
+        "HEAVY_INDUSTRIAL_PAVING",
+        "URBAN_ASPHALT_ROAD",
     ]
     | None = None,
     custom_layers: list[PavementLayerInput] | None = None,
 ) -> PavementCalculationReport:
     """
     Calculate multi-layer road and paving structural quantities (m2, m3, metric tons)
-    including lateral step-out widening, compaction multipliers (e.g., CKT x1.20),
+    including lateral step-out widening, compaction multipliers (CPDD / CKT),
     and cutting/overlap waste.
     """
     if net_surface_area_m2 <= 0:
@@ -199,8 +350,8 @@ def calculate_pavement_layer_quantities(
         layer_defs = PAVEMENT_PRESETS[preset_name]
         used_preset = preset_name
     else:
-        layer_defs = PAVEMENT_PRESETS["LIDL_BBS_PARKING_PAVING"]
-        used_preset = "LIDL_BBS_PARKING_PAVING"
+        layer_defs = PAVEMENT_PRESETS["VN_URBAN_ASPHALT_ROAD"]
+        used_preset = "VN_URBAN_ASPHALT_ROAD"
 
     results: list[PavementLayerQuantityResult] = []
     total_thickness_cm = 0.0

@@ -33,43 +33,110 @@ from civil_qto_mcp.models.dxf_models import (
     UtilityNodeInfo,
 )
 
-# Multi-language (HU / DE / EN) regex patterns for utility callouts
+# Multi-language (VI / HU / DE / EN) regex patterns for utility callouts
 COVER_LEVEL_REGEX = re.compile(
-    r"(?:^|[\s|;,(])(?:F|Fedlap(?:szint)?|Terep(?:szint)?|Bf|OK|OKD|Deckel|CL|Rim|Top)\s*[:=]?\s*([+-]?\d{1,4}[.,]\d{1,3})",
+    r"(?:^|[\s|;,(])(?:CĐN|CDN|CĐMĐ|CDMD|C[oố]t\s*n[aắ]p|Cao\s*đ[oộ]\s*n[aắ]p|N[aắ]p|MĐ|TN|F|Fedlap(?:szint)?|Terep(?:szint)?|Bf|OK|OKD|Deckel|CL|Rim|Top)\s*[:=]?\s*([+-]?\d{1,4}[.,]\d{1,3})",
     re.IGNORECASE,
 )
 INVERT_LEVEL_REGEX = re.compile(
-    r"(?:^|[\s|;,(])(?:Ff|Fb|Fen[eé]k(?:szint)?|Foly[aá]sfen[eé]k|TK|Sohle|S|IL|Inv(?:ert)?|Bot(?:tom)?)\s*[:=]?\s*([+-]?\d{1,4}[.,]\d{1,3})",
+    r"(?:^|[\s|;,(])(?:CĐĐC?|CDDC?|C[oố]t\s*đ[aá]y|Cao\s*đ[oộ]\s*đ[aá]y|Đ[aá]y(?:\s*c[oố]ng)?|ĐC|Ff|Fb|Fen[eé]k(?:szint)?|Foly[aá]sfen[eé]k|TK|Sohle|S|IL|Inv(?:ert)?|Bot(?:tom)?)\s*[:=]?\s*([+-]?\d{1,4}[.,]\d{1,3})",
     re.IGNORECASE,
 )
 DN_REGEX = re.compile(
-    r"(?:DN|D|Ø|⌀|ø)\s*(\d{2,4})\b",
+    r"(?:DN|D|Ø|⌀|ø|Phi)\s*(\d{2,4})\b",
     re.IGNORECASE,
 )
 BOX_SIZE_REGEX = re.compile(r"\b(\d{2,3})\s*[x×*]\s*(\d{2,3})\b")
 NODE_ID_REGEX = re.compile(
-    r"\b((?:CS|AK|SZ|V|VA|MH|SCH|A|K|N)[-_.]?\d{1,4}[a-zA-Z]?)\b",
+    r"\b((?:HGT|HGM|HGN|HG|GA|HT|CG|CS|AK|SZ|V|VA|MH|SCH|A|K|N|G)[-_.]?\d{1,4}[a-zA-Z]?)\b",
     re.IGNORECASE,
 )
 SLOPE_REGEX = re.compile(
-    r"(?:i|s|lejt[eé]s|slope)\s*[:=]?\s*(\d{1,3}[.,]\d{1,3})\s*(%|‰)",
+    r"(?:i|s|d[oố]c|đ[oộ]\s*d[oố]c|lejt[eé]s|slope)\s*[:=]?\s*(\d{1,3}[.,]\d{1,3})\s*(%|‰)",
     re.IGNORECASE,
 )
 MATERIAL_REGEX = re.compile(
-    r"\b(KG-?PVC|PVC(?:-U)?|PP(?:\s*Pragma)?|PE(?:-?100|-?80)?|KPE|HDPE|VB|Vasbeton|Beton|Hobas|GRP|G[öo]mbgrafit(?:os)?)\b",
+    r"\b(BTCT|uPVC|PVC-?U|KG-?PVC|PVC|HDPE|PPR|PP(?:\s*Pragma)?|PE(?:-?100|-?80)?|KPE|Gang(?:\s*(?:c[aầ]u|d[eẻ]o))?|Th[eé]p|B[eê]\s*t[oô]ng|VB|Vasbeton|Beton|Hobas|GRP|G[öo]mbgrafit(?:os)?)\b",
     re.IGNORECASE,
 )
 
 COVER_TAG_NAMES = frozenset(
-    {"F", "FEDLAP", "FEDLAPSZINT", "TEREP", "TEREPSZINT", "BF", "OK", "DECKEL", "CL", "RIM", "TOP", "Z_TOP"}
+    {
+        "CDN",
+        "CĐN",
+        "CDMD",
+        "CĐMĐ",
+        "NAP",
+        "H_NAP",
+        "Z_NAP",
+        "COT_NAP",
+        "CAO_DO_NAP",
+        "MD",
+        "TN",
+        "F",
+        "FEDLAP",
+        "FEDLAPSZINT",
+        "TEREP",
+        "TEREPSZINT",
+        "BF",
+        "OK",
+        "DECKEL",
+        "CL",
+        "RIM",
+        "TOP",
+        "Z_TOP",
+    }
 )
 INVERT_TAG_NAMES = frozenset(
-    {"FF", "FB", "FENEK", "FOLYASFENEK", "TK", "SOHLE", "S", "IL", "INV", "INVERT", "BOT", "Z_BOT"}
+    {
+        "CDD",
+        "CĐĐ",
+        "CDDC",
+        "CĐĐC",
+        "DAY",
+        "H_DAY",
+        "Z_DAY",
+        "COT_DAY",
+        "CAO_DO_DAY",
+        "DC",
+        "FF",
+        "FB",
+        "FENEK",
+        "FOLYASFENEK",
+        "TK",
+        "SOHLE",
+        "S",
+        "IL",
+        "INV",
+        "INVERT",
+        "BOT",
+        "Z_BOT",
+    }
 )
 ID_TAG_NAMES = frozenset(
-    {"ID", "AKNA", "AKNA_ID", "AKNASZAM", "NAME", "NEV", "SZAM", "NO", "NR", "MH", "SCHACHT", "NODE"}
+    {
+        "ID",
+        "MA_GA",
+        "TEN_GA",
+        "HO_GA",
+        "GA",
+        "HG",
+        "KY_HIEU",
+        "SO_HIEU",
+        "AKNA",
+        "AKNA_ID",
+        "AKNASZAM",
+        "NAME",
+        "NEV",
+        "SZAM",
+        "NO",
+        "NR",
+        "MH",
+        "SCHACHT",
+        "NODE",
+    }
 )
-DN_TAG_NAMES = frozenset({"DN", "D", "ATMERO", "DIAMETER", "MERET", "SIZE"})
+DN_TAG_NAMES = frozenset({"DN", "D", "DUONG_KINH", "DK", "KICH_THUOC", "ATMERO", "DIAMETER", "MERET", "SIZE"})
 
 
 def _parse_float(val_str: str) -> float | None:
@@ -91,10 +158,19 @@ def _parse_dn_from_string(text: str) -> int | None:
     m = DN_REGEX.search(text)
     if m:
         val = int(m.group(1))
-        # Handle Hungarian D100 (=100cm = DN1000) or D120 (=120cm = DN1200) shorthand
-        if val in (80, 100, 120, 150) and re.search(r"\bD(?:80|100|120|150)\b", text, re.IGNORECASE):
+        low = text.lower()
+        is_hu_manhole_shorthand = any(
+            k in low for k in ("akna", "afe", "asz", "agy", "szebeton", "tisztít", "fedlap")
+        )
+        # Only convert Hungarian D100/D120 (cm -> mm) when Hungarian manhole context is present;
+        # in Vietnam, D100/D150 means 100mm/150mm pipe diameter.
+        if (
+            is_hu_manhole_shorthand
+            and val in (80, 100, 120, 150)
+            and re.search(r"\bD(?:80|100|120|150)\b", text, re.IGNORECASE)
+        ):
             return val * 10
-        if 50 <= val <= 4000:
+        if 20 <= val <= 4000:
             return val
     m_box = BOX_SIZE_REGEX.search(text)
     if m_box:
@@ -530,32 +606,42 @@ def extract_utility_network_and_levels(
                 if node_points[e_idx].distance(end_pt) <= node_snap_tolerance_m:
                     end_node = nodes[e_idx]
 
-            # Match nearby pipe texts (DN, material, slope)
+            # Match nearby pipe texts (DN, material, slope) ordered by proximity to pipe midpoint,
+            # ignoring manhole elevation callout labels (which carry both Cover and Invert levels)
             pipe_dn: int | None = _parse_dn_from_string(layer)
             pipe_mat: str | None = None
             pipe_slope: float | None = None
             matched_pipe_texts: list[str] = []
             seg_anomalies: list[str] = []
 
-            for txt_pt, txt_str, _ in callout_texts:
-                if geom.distance(txt_pt) <= search_radius_m and txt_pt.distance(mid_pt) <= search_radius_m:
-                    dn_cand = _parse_dn_from_string(txt_str)
-                    m_mat = MATERIAL_REGEX.search(txt_str)
-                    m_slp = SLOPE_REGEX.search(txt_str)
-                    if dn_cand or m_mat or m_slp:
-                        matched_pipe_texts.append(txt_str)
-                        if pipe_dn is None and dn_cand is not None:
-                            pipe_dn = dn_cand
-                        if pipe_mat is None and m_mat is not None:
-                            pipe_mat = m_mat.group(1).upper()
-                        if pipe_slope is None and m_slp is not None:
-                            slp_val = _parse_float(m_slp.group(1))
-                            if slp_val is not None:
-                                pipe_slope = (
-                                    round(slp_val / 10.0, 4)
-                                    if m_slp.group(2) == "‰"
-                                    else round(slp_val, 4)
-                                )
+            nearby_pipe_callouts = sorted(
+                (
+                    (txt_pt.distance(mid_pt), txt_pt, txt_str)
+                    for txt_pt, txt_str, _ in callout_texts
+                    if geom.distance(txt_pt) <= search_radius_m
+                    and txt_pt.distance(mid_pt) <= search_radius_m
+                    and not (COVER_LEVEL_REGEX.search(txt_str) and INVERT_LEVEL_REGEX.search(txt_str))
+                ),
+                key=lambda item: item[0],
+            )
+            for _dist_mid, _txt_pt, txt_str in nearby_pipe_callouts:
+                dn_cand = _parse_dn_from_string(txt_str)
+                m_mat = MATERIAL_REGEX.search(txt_str)
+                m_slp = SLOPE_REGEX.search(txt_str)
+                if dn_cand or m_mat or m_slp:
+                    matched_pipe_texts.append(txt_str)
+                    if pipe_dn is None and dn_cand is not None:
+                        pipe_dn = dn_cand
+                    if pipe_mat is None and m_mat is not None:
+                        pipe_mat = m_mat.group(1).upper()
+                    if pipe_slope is None and m_slp is not None:
+                        slp_val = _parse_float(m_slp.group(1))
+                        if slp_val is not None:
+                            pipe_slope = (
+                                round(slp_val / 10.0, 4)
+                                if m_slp.group(2) == "‰"
+                                else round(slp_val, 4)
+                            )
 
             eff_dn = pipe_dn or default_pipe_dn_mm
             eff_mat = pipe_mat or "UNSPECIFIED"

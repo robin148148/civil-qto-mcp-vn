@@ -25,7 +25,7 @@ from civil_qto_mcp.models.dxf_models import (
     ProfileStationInput,
 )
 
-CHAINAGE_REGEX = re.compile(r"^(\d+)\+(\d+(?:[.,]\d+)?)$")
+CHAINAGE_REGEX = re.compile(r"^(?:km\s*)?(\d+)\+(\d+(?:[.,]\d+)?)$", re.IGNORECASE)
 NUMBER_REGEX = re.compile(r"^[+-]?\d+(?:[.,]\d+)?$")
 
 
@@ -80,6 +80,18 @@ def _extract_stations_from_profile_dxf(
         if y_ground is None and any(
             k in low
             for k in (
+                "cao độ tự nhiên",
+                "cao do tu nhien",
+                "cao độ mặt đất",
+                "cao do mat dat",
+                "cao độ thiết kế",
+                "cao do thiet ke",
+                "cao độ nắp",
+                "cao do nap",
+                "đường đỏ",
+                "duong do",
+                "cđ tự nhiên",
+                "cđ thiết kế",
                 "ground level",
                 "existing grade",
                 "finished grade",
@@ -96,6 +108,15 @@ def _extract_stations_from_profile_dxf(
         elif y_invert is None and any(
             k in low
             for k in (
+                "cao độ đáy cống",
+                "cao do day cong",
+                "cao độ đáy",
+                "cao do day",
+                "đáy cống",
+                "day cong",
+                "đáy ống",
+                "day ong",
+                "cđ đáy",
                 "invert level",
                 "invert elevation",
                 "flow line",
@@ -113,6 +134,12 @@ def _extract_stations_from_profile_dxf(
         elif y_station is None and any(
             k in low
             for k in (
+                "lý trình",
+                "ly trinh",
+                "cộng dồn",
+                "cong don",
+                "tên cọc",
+                "ten coc",
                 "station",
                 "chainage",
                 "stationierung",
@@ -124,6 +151,14 @@ def _extract_stations_from_profile_dxf(
         elif any(
             k in low
             for k in (
+                "giao cắt",
+                "giao cat",
+                "công trình ngầm",
+                "cong trinh ngam",
+                "cáp ngầm",
+                "cap ngam",
+                "ống hiện hữu",
+                "ong hien huu",
                 "crossing",
                 "existing utility",
                 "existing cable",
